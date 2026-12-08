@@ -210,13 +210,7 @@ impl Notifier for MacNotifier {
     }
     fn notify(&self, n: &Note) -> Result<()> {
         let argv = self.argv(n);
-        std::process::Command::new(&argv[0])
-            .args(&argv[1..])
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-            .context("spawn notifier")?;
-        Ok(())
+        crate::helper_process::spawn_quiet(&argv[0], &argv[1..]).context("spawn notifier")
     }
     fn raise(&self, host: &HostInfo) -> Result<bool> {
         raise_macos(host)

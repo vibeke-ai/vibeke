@@ -32,6 +32,7 @@ pub mod git_api;
 pub mod handoff;
 pub mod handoff_out;
 pub mod hardening;
+mod helper_process;
 pub mod inbox;
 pub mod input_hold;
 pub mod items;

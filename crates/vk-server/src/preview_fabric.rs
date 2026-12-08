@@ -353,27 +353,6 @@ pub(crate) async fn existing_proxy_url(
         .map(|r| p.url(&r.host, &pv.path, None))
 }
 
-/// Run the platform opener on `url` (the user's default browser). `VIBEKE_NO_OPEN=1` (tests,
-/// headless use) skips it.
-fn open_in_default_browser(url: &str) -> Result<bool, RpcError> {
-    if std::env::var_os("VIBEKE_NO_OPEN").is_some() {
-        return Ok(false);
-    }
-    let opener = if cfg!(target_os = "macos") {
-        "open"
-    } else {
-        "xdg-open"
-    };
-    std::process::Command::new(opener)
-        .arg(url)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .map_err(|e| err(ErrorKind::Unsupported, format!("{opener}: {e}")))?;
-    Ok(true)
-}
-
 /// `preview.open {preview, mode: "proxy" | proxy: true, no_open?}` (B4).
 ///
 /// Result: `{opened_in: "proxy", url, proxy_url, host, proxy_port, machine, preview, opened,
@@ -437,11 +416,11 @@ pub(crate) async fn open_proxy(
     let full_scope = ctx.pane_scope.is_none();
     // `no_open: true` (API) / `open: false` (CLI `--no-open`): print the link instead.
     let no_open = full_scope && (b(p, "no_open").unwrap_or(false) || b(p, "open") == Some(false));
-    let opened = if no_open {
-        false
-    } else {
-        open_in_default_browser(&open_url)?
-    };
+    // Tests and headless sessions may also disable the platform opener.
+    let opened = !no_open && std::env::var_os("VIBEKE_NO_OPEN").is_none();
+    if opened {
+        crate::preview::open_in_default_browser(&open_url)?;
+    }
     {
         let mut c = server.core.lock().unwrap();
         let mut tx = Tx::new();

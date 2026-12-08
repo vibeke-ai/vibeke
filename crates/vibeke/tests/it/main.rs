@@ -31,6 +31,7 @@ mod gateway_bridge;
 mod handoff_pickers;
 mod harnesses;
 mod headless;
+mod helper_processes;
 mod idle_timers;
 mod mentions;
 mod mouse_select;

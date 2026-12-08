@@ -2108,6 +2108,17 @@ pub(crate) fn profile_for(cfg: &PreviewConfig, machine_label: &str, task: Option
     }
 }
 
+/// Open a URL with the OS default browser and reap the launcher after it exits.
+pub(crate) fn open_in_default_browser(url: &str) -> Result<(), RpcError> {
+    let opener = if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    crate::helper_process::spawn_quiet(opener, [url])
+        .map_err(|e| err(ErrorKind::Unsupported, format!("{opener}: {e}")))
+}
+
 pub(crate) async fn open(server: &Arc<Server>, ctx: &Ctx, p: &Value) -> R {
     let cfg = PreviewConfig::load();
     let explicit_view = b(p, "window").is_some() || s(p, "split").is_some();
@@ -2177,18 +2188,7 @@ pub(crate) async fn open(server: &Arc<Server>, ctx: &Ctx, p: &Value) -> R {
         machine.clone()
     };
     if local && cfg.local_browser == "default" {
-        let opener = if cfg!(target_os = "macos") {
-            "open"
-        } else {
-            "xdg-open"
-        };
-        std::process::Command::new(opener)
-            .arg(&url)
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-            .map_err(|e| err(ErrorKind::Unsupported, format!("{opener}: {e}")))?;
+        open_in_default_browser(&url)?;
         return Ok(json!({"opened_in": "default_browser", "url": url}));
     }
     let task = preview.as_ref().and_then(|x| x.task.clone());
