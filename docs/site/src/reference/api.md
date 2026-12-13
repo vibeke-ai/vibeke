@@ -267,8 +267,13 @@ Clients must accept new fields and event types. The API can change before versio
 | `handoff.resume` | Write | Full |
 | `handoff.send` | Write | Full |
 | `image.upload` | Write | Pane |
+| `inbox.peek` | Read | Full |
 | `inbox.post` | Write | Own panes |
+| `inbox.publish` | Write | Full |
 | `inbox.read` | Write | Own panes |
+| `inbox.release` | Write | Own panes |
+| `inbox.renew` | Write | Own panes |
+| `inbox.reserve` | Write | Own panes |
 | `inbox.share` | Write | Full |
 | `inbox.status` | Write | Own panes |
 | `integration.doctor` | Read | Full |

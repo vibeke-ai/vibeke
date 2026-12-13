@@ -910,3 +910,88 @@ fn inbox_redacts_text_and_survives_server_restart() {
     assert_eq!(view["channel"], "release");
     assert_eq!(view["posts"][0], sent["post"]);
 }
+
+#[test]
+fn deployment_reservation_has_one_owner_across_workspaces() {
+    let s = Session::new();
+    let a = agent_pane(&s, "deploy-a", None);
+    let b = agent_pane(&s, "deploy-b", None);
+    session_start(&s, &a, "a");
+    session_start(&s, &b, "b");
+    let mut user = Api::user(&s);
+    let wa = s.pane(&a.pane)["workspace"].clone();
+    let wb = s.pane(&b.pane)["workspace"].clone();
+    for ws in [&wa, &wb] {
+        user.ok("inbox.share", json!({"workspace":ws,"channel":"release"}));
+    }
+    let mut pa = Api::pane(&s, &a.token);
+    let mut pb = Api::pane(&s, &b.token);
+    let claim = json!({"service":"api","environment":"production","commit":"a".repeat(40)});
+    let mut invalid = claim.clone();
+    invalid["commit"] = json!("main");
+    assert!(pa.call("inbox.reserve", invalid).is_err());
+    let barrier = std::sync::Barrier::new(2);
+    let (first, second) = std::thread::scope(|scope| {
+        let other = scope.spawn(|| {
+            barrier.wait();
+            pb.call("inbox.reserve", claim.clone())
+        });
+        barrier.wait();
+        (
+            pa.call("inbox.reserve", claim.clone()),
+            other.join().unwrap(),
+        )
+    });
+    let (mut owner, mut peer, ws, win, loss) = if first.is_ok() {
+        (pa, pb, wa, first, second)
+    } else {
+        (pb, pa, wb, second, first)
+    };
+    assert_eq!(kind(&loss.unwrap_err()).1, "deployment_reserved");
+    let r = win.unwrap()["reservation"].clone();
+    let lease = json!({"id":r["id"]});
+    assert_eq!(peer.ok("inbox.read", json!({}))["reservations"][0], r);
+    assert_eq!(
+        user.ok("inbox.peek", json!({"workspace":ws}))["reservations"][0],
+        r
+    );
+    assert!(
+        user.call("inbox.share", json!({"workspace":ws,"local":true}))
+            .is_err()
+    );
+    for method in ["inbox.renew", "inbox.release"] {
+        assert!(peer.call(method, lease.clone()).is_err());
+    }
+    assert_eq!(
+        owner.ok("inbox.renew", lease.clone())["reservation"]["id"],
+        r["id"]
+    );
+    let mut staging = claim.clone();
+    staging["environment"] = json!("staging");
+    peer.ok("inbox.reserve", staging);
+    owner.ok("inbox.release", lease.clone());
+    let next = peer.ok("inbox.reserve", claim);
+    assert_ne!(next["reservation"]["id"], r["id"]);
+    assert!(owner.call("inbox.release", lease).is_err());
+}
+
+#[test]
+fn device_posts_do_not_impersonate_agents_or_follow_channel_changes() {
+    let s = Session::new();
+    let a = agent_pane(&s, "mobile", None);
+    session_start(&s, &a, "mobile");
+    let mut user = Api::user(&s);
+    let mut pa = Api::pane(&s, &a.token);
+    let ws = s.pane(&a.pane)["workspace"].clone();
+    let view = user.ok("inbox.peek", json!({"workspace":ws}));
+    let msg = json!({"workspace":ws,"room":view["room"],"body":"Ready?"});
+    assert!(pa.call("inbox.peek", json!({"workspace":ws})).is_err());
+    assert!(pa.call("inbox.publish", msg.clone()).is_err());
+    let post = user.ok("inbox.publish", msg.clone());
+    assert_eq!(post["post"]["author"], "user");
+    user.ok("inbox.peek", json!({"workspace":ws}));
+    assert_eq!(pa.ok("inbox.read", json!({}))["unread"], 1);
+    user.ok("inbox.share", json!({"workspace":ws,"channel":"other"}));
+    assert!(user.call("inbox.publish", msg).is_err());
+    assert_eq!(pa.ok("inbox.read", json!({}))["posts"], json!([]));
+}

@@ -1,5 +1,5 @@
 // Hash routes (spec 16 §9.3): `#/overview`, `#/inbox`, workspaces `#/w/<host>/<workspace>[/t/<pane>]` with
-// `?panel=changes|files|screenshots|previews|off&file=…&commit=…&base=…&view=diff&show=term|conversation&preview=<id>&expand=1`, push deep links from the gateway
+// `?panel=changes|files|screenshots|previews|agents|off&file=…&commit=…&base=…&view=diff&show=term|conversation&preview=<id>&expand=1`, push deep links from the gateway
 // (`#/i/<host>/<interaction>`, `#/r/<host>/<run>`, `#/inbox`, `#/approve/<host>[/<request>]`) and the
 // pairing link `#/pair?d=…`, review and continue links (`#/review?d=…`, `#/continue?d=…`), the
 // GitHub sign-in return `#/attest?t=…`, and shared content `#/share-in/<id>`.
@@ -10,7 +10,7 @@ import { useSyncExternalStore } from 'react';
 
 export type Tab = 'inbox' | 'panes' | 'focus' | 'changes';
 export type PaneView = 'term' | 'history' | 'changes';
-export type PanelKind = 'changes' | 'files' | 'screenshots' | 'previews';
+export type PanelKind = 'changes' | 'files' | 'screenshots' | 'previews' | 'agents';
 
 export interface WorkspaceRoute {
   name: 'workspace';
@@ -130,7 +130,7 @@ export function parseRoute(hash: string): Route {
         const p = query.get('panel');
         return workspaceRoute(b, c, {
           pane: d === 't' ? e! : null,
-          panel: p === 'changes' || p === 'files' || p === 'screenshots' || p === 'previews' || p === 'off' ? p : null,
+          panel: p === 'changes' || p === 'files' || p === 'screenshots' || p === 'previews' || p === 'agents' || p === 'off' ? p : null,
           file: opt('file'),
           commit: opt('commit'),
           base: opt('base'),

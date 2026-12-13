@@ -8,7 +8,7 @@
     "proto": 2,
     "min": 1
   },
-  "method_count": 475,
+  "method_count": 480,
   "methods": [
     {
       "name": "adapter.control",
@@ -3149,6 +3149,20 @@
       "result": "{path_on_machine: string, blob?: string}"
     },
     {
+      "name": "inbox.peek",
+      "mutating": false,
+      "scope": "full",
+      "pane_scope": "forbidden",
+      "gateway": "open",
+      "tables": [
+        "mentions"
+      ],
+      "milestone": null,
+      "spec": null,
+      "params": "{workspace: Target}",
+      "result": "{room: string, channel: string|null, agents: [InboxAgent], posts: [InboxPost], reservations: [InboxReservation]}"
+    },
+    {
       "name": "inbox.post",
       "mutating": true,
       "scope": "pane",
@@ -3163,6 +3177,20 @@
       "result": "{post: InboxPost}"
     },
     {
+      "name": "inbox.publish",
+      "mutating": true,
+      "scope": "full",
+      "pane_scope": "forbidden",
+      "gateway": "actor_required",
+      "tables": [
+        "mentions"
+      ],
+      "milestone": null,
+      "spec": null,
+      "params": "{workspace: Target, room: string, body: string, reply_to?: string}",
+      "result": "{post: InboxPost}"
+    },
+    {
       "name": "inbox.read",
       "mutating": true,
       "scope": "pane",
@@ -3174,7 +3202,49 @@
       "milestone": null,
       "spec": null,
       "params": "{pane?: Target}",
-      "result": "{channel: string|null, you: string|null, agents: [InboxAgent], unread: int|null, posts: [InboxPost]}"
+      "result": "{channel: string|null, you: string|null, agents: [InboxAgent], unread: int|null, posts: [InboxPost], reservations: [InboxReservation]}"
+    },
+    {
+      "name": "inbox.release",
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target",
+      "gateway": "actor_required",
+      "tables": [
+        "mentions"
+      ],
+      "milestone": null,
+      "spec": null,
+      "params": "{pane?: Target, id: string}",
+      "result": "{}"
+    },
+    {
+      "name": "inbox.renew",
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target",
+      "gateway": "actor_required",
+      "tables": [
+        "mentions"
+      ],
+      "milestone": null,
+      "spec": null,
+      "params": "{pane?: Target, id: string}",
+      "result": "{reservation: InboxReservation}"
+    },
+    {
+      "name": "inbox.reserve",
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target",
+      "gateway": "actor_required",
+      "tables": [
+        "mentions"
+      ],
+      "milestone": null,
+      "spec": null,
+      "params": "{pane?: Target, service: string, environment: string, commit: string}",
+      "result": "{reservation: InboxReservation}"
     },
     {
       "name": "inbox.share",

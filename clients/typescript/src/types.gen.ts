@@ -545,6 +545,16 @@ export type InboxPost = {
   sent_at_ms: number;
 };
 
+export type InboxReservation = {
+  id: string;
+  service: string;
+  environment: string;
+  commit: string;
+  owner: string;
+  workspace: string;
+  expires_at_ms: number;
+};
+
 export type Interaction = {
   id: string;
   handle: string;
@@ -4733,6 +4743,18 @@ export type ImageUploadResult = {
   cursor?: Cursor;
 };
 
+export type InboxPeekParams = {
+  workspace: Target;
+};
+
+export type InboxPeekResult = {
+  room: string;
+  channel: string | null;
+  agents: InboxAgent[];
+  posts: InboxPost[];
+  reservations: InboxReservation[];
+};
+
 export type InboxPostParams = {
   pane?: Target;
   body: string;
@@ -4740,6 +4762,18 @@ export type InboxPostParams = {
 };
 
 export type InboxPostResult = {
+  post: InboxPost;
+  cursor?: Cursor;
+};
+
+export type InboxPublishParams = {
+  workspace: Target;
+  room: string;
+  body: string;
+  reply_to?: string;
+};
+
+export type InboxPublishResult = {
   post: InboxPost;
   cursor?: Cursor;
 };
@@ -4754,6 +4788,38 @@ export type InboxReadResult = {
   agents: InboxAgent[];
   unread: number | null;
   posts: InboxPost[];
+  reservations: InboxReservation[];
+  cursor?: Cursor;
+};
+
+export type InboxReleaseParams = {
+  pane?: Target;
+  id: string;
+};
+
+export type InboxReleaseResult = {
+  cursor?: Cursor;
+};
+
+export type InboxRenewParams = {
+  pane?: Target;
+  id: string;
+};
+
+export type InboxRenewResult = {
+  reservation: InboxReservation;
+  cursor?: Cursor;
+};
+
+export type InboxReserveParams = {
+  pane?: Target;
+  service: string;
+  environment: string;
+  commit: string;
+};
+
+export type InboxReserveResult = {
+  reservation: InboxReservation;
   cursor?: Cursor;
 };
 
@@ -8678,8 +8744,13 @@ export interface Methods {
   "handoff.resume": { params: HandoffResumeParams; result: HandoffResumeResult };
   "handoff.send": { params: HandoffSendParams; result: HandoffSendResult };
   "image.upload": { params: ImageUploadParams; result: ImageUploadResult };
+  "inbox.peek": { params: InboxPeekParams; result: InboxPeekResult };
   "inbox.post": { params: InboxPostParams; result: InboxPostResult };
+  "inbox.publish": { params: InboxPublishParams; result: InboxPublishResult };
   "inbox.read": { params: InboxReadParams; result: InboxReadResult };
+  "inbox.release": { params: InboxReleaseParams; result: InboxReleaseResult };
+  "inbox.renew": { params: InboxRenewParams; result: InboxRenewResult };
+  "inbox.reserve": { params: InboxReserveParams; result: InboxReserveResult };
   "inbox.share": { params: InboxShareParams; result: InboxShareResult };
   "inbox.status": { params: InboxStatusParams; result: InboxStatusResult };
   "integration.doctor": { params: IntegrationDoctorParams; result: IntegrationDoctorResult };
@@ -9159,8 +9230,13 @@ export const METHOD_INFO: Record<MethodName, { mutating: boolean; scope: "full" 
   "handoff.resume": { mutating: true, scope: "full", paneScope: "forbidden" },
   "handoff.send": { mutating: true, scope: "full", paneScope: "forbidden" },
   "image.upload": { mutating: true, scope: "pane", paneScope: "open" },
+  "inbox.peek": { mutating: false, scope: "full", paneScope: "forbidden" },
   "inbox.post": { mutating: true, scope: "pane", paneScope: "own_target" },
+  "inbox.publish": { mutating: true, scope: "full", paneScope: "forbidden" },
   "inbox.read": { mutating: true, scope: "pane", paneScope: "own_target" },
+  "inbox.release": { mutating: true, scope: "pane", paneScope: "own_target" },
+  "inbox.renew": { mutating: true, scope: "pane", paneScope: "own_target" },
+  "inbox.reserve": { mutating: true, scope: "pane", paneScope: "own_target" },
   "inbox.share": { mutating: true, scope: "full", paneScope: "forbidden" },
   "inbox.status": { mutating: true, scope: "pane", paneScope: "own_target" },
   "integration.doctor": { mutating: false, scope: "full", paneScope: "forbidden" },

@@ -10,7 +10,7 @@ import { useComposerDraft } from '../../lib/composer-draft';
 // and switching tabs stays inside the window.
 
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronUp, ClipboardCopy, Cloud, CloudDownload, Minimize2, MonitorPlay, MoreHorizontal, OctagonX, PanelRight, Pencil, PictureInPicture2, Plus, RotateCcw, Search, Send, Server, Share2, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, ClipboardCopy, MessagesSquare, Cloud, CloudDownload, Minimize2, MonitorPlay, MoreHorizontal, OctagonX, PanelRight, Pencil, PictureInPicture2, Plus, RotateCcw, Search, Send, Server, Share2, Trash2 } from 'lucide-react';
 import { groupBatches, hostKind, type InboxItem } from '@vibeke/core';
 import { useApp, useHost, useHosts, useInboxItems, usePrefs } from '../../app/hooks';
 import { emitUi, isMacLike, onAgentViewRequest, openCloudSheet, type AgentViewRequest } from '../../app/keyboard';
@@ -266,6 +266,7 @@ function Workspace({ route, row, current, locked }: { route: WorkspaceRoute; row
   };
 
   const wsMenu: (MenuItem | 'sep' | false)[] = [
+    !locked && !limited && { label: t.agentInbox.title, icon: <MessagesSquare />, onSelect: () => togglePanel('agents') },
     { label: t.tabs2.renamePane, icon: <Pencil />, disabled: !full, onSelect: () => setSheet('rename-pane') },
     hasAgents && overridden && { label: t.tabs2.useDefaultView(t.settings.agentViews[prefs.agentView]!), icon: <RotateCcw />, onSelect: () => setView(null) },
     findable && { label: body === 'terminal' ? t.tabs2.findInTerminal : t.tabs2.findInConversation, icon: <Search />, onSelect: () => setFindOpen(true) },

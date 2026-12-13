@@ -91,6 +91,8 @@ export const RENDERER_METHODS = [
   'agent.send_now',
   'agent.commands',
   'agent.models',
+  'inbox.peek',
+  'inbox.publish',
   'mention.list',
   'mention.suggest',
   'mention.set',

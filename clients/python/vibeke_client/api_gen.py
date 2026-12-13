@@ -686,11 +686,26 @@ class Api:
     async def image_upload(self, params: "t.ImageUploadParams") -> "t.ImageUploadResult":
         return await self.call("image.upload", params)  # type: ignore[arg-type, return-value]
 
+    async def inbox_peek(self, params: "t.InboxPeekParams") -> "t.InboxPeekResult":
+        return await self.call("inbox.peek", params)  # type: ignore[arg-type, return-value]
+
     async def inbox_post(self, params: "t.InboxPostParams") -> "t.InboxPostResult":
         return await self.call("inbox.post", params)  # type: ignore[arg-type, return-value]
 
+    async def inbox_publish(self, params: "t.InboxPublishParams") -> "t.InboxPublishResult":
+        return await self.call("inbox.publish", params)  # type: ignore[arg-type, return-value]
+
     async def inbox_read(self, params: "Optional[t.InboxReadParams]" = None) -> "t.InboxReadResult":
         return await self.call("inbox.read", params or {})  # type: ignore[arg-type, return-value]
+
+    async def inbox_release(self, params: "t.InboxReleaseParams") -> "t.InboxReleaseResult":
+        return await self.call("inbox.release", params)  # type: ignore[arg-type, return-value]
+
+    async def inbox_renew(self, params: "t.InboxRenewParams") -> "t.InboxRenewResult":
+        return await self.call("inbox.renew", params)  # type: ignore[arg-type, return-value]
+
+    async def inbox_reserve(self, params: "t.InboxReserveParams") -> "t.InboxReserveResult":
+        return await self.call("inbox.reserve", params)  # type: ignore[arg-type, return-value]
 
     async def inbox_share(self, params: "t.InboxShareParams") -> "t.InboxShareResult":
         return await self.call("inbox.share", params)  # type: ignore[arg-type, return-value]

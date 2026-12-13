@@ -163,6 +163,8 @@ pub fn required_scope(method: &str) -> Option<Scope> {
         "agent.send_now" => Full,
         // Mention names (spec 19): the composer lists and suggests names; naming a pane lets
         // other agents of its workspace message it.
+        "inbox.peek" => View,
+        "inbox.publish" => Full,
         "mention.list" | "mention.suggest" => View,
         "mention.set" | "mention.clear" => Full,
         "agent.interrupt"
@@ -283,6 +285,7 @@ const HOST_WIDE: &[&str] = &[
 /// across workspaces and spends the owner's budget, browser sessions and sandboxes are not tied
 /// to a shared pane in a way the gateway can check.
 const HOST_WIDE_PREFIXES: &[&str] = &[
+    "inbox.",
     "peer.",
     "handoff.",
     "cloud.",
@@ -1838,6 +1841,15 @@ impl Call<'_> {
                 req(&p, "origin")?;
                 self.server(method, pick(&p, &["origin"])).await
             }
+            "inbox.peek" => {
+                req(&p, "workspace")?;
+                self.server(method, pick(&p, &["workspace"])).await
+            }
+            "inbox.publish" => {
+                req(&p, "workspace")?;
+                self.server(method, pick(&p, &["workspace", "room", "body", "reply_to"]))
+                    .await
+            }
             "mention.list" => {
                 self.server(method, pick(&p, &["workspace", "unnamed"]))
                     .await
@@ -2831,6 +2843,22 @@ mod tests {
 
     #[test]
     fn scopes() {
+        assert_eq!(required_scope("inbox.peek"), Some(Scope::View));
+        assert_eq!(required_scope("inbox.publish"), Some(Scope::Full));
+        assert!(!is_mutating("inbox.peek"));
+        assert!(is_mutating("inbox.publish"));
+        for m in ["inbox.peek", "inbox.publish"] {
+            assert!(!kind_allows("share", m));
+            assert!(host_wide(m));
+        }
+        for m in [
+            "inbox.reserve",
+            "inbox.renew",
+            "inbox.release",
+            "inbox.share",
+        ] {
+            assert_eq!(required_scope(m), None);
+        }
         assert_eq!(required_scope("dashboard.get"), Some(Scope::View));
         assert_eq!(required_scope("interaction.answer"), Some(Scope::Approve));
         assert_eq!(required_scope("agent.prompt"), Some(Scope::Full));

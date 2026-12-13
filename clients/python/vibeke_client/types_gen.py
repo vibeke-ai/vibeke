@@ -580,6 +580,16 @@ InboxPost = TypedDict("InboxPost", {
     "sent_at_ms": int,
 })
 
+InboxReservation = TypedDict("InboxReservation", {
+    "id": str,
+    "service": str,
+    "environment": str,
+    "commit": str,
+    "owner": str,
+    "workspace": str,
+    "expires_at_ms": int,
+})
+
 Interaction = TypedDict("Interaction", {
     "id": str,
     "handle": str,
@@ -5104,6 +5114,18 @@ ImageUploadResult = TypedDict("ImageUploadResult", {
     "cursor": NotRequired["Cursor"],
 })
 
+InboxPeekParams = TypedDict("InboxPeekParams", {
+    "workspace": "Target",
+})
+
+InboxPeekResult = TypedDict("InboxPeekResult", {
+    "room": str,
+    "channel": Optional[str],
+    "agents": List["InboxAgent"],
+    "posts": List["InboxPost"],
+    "reservations": List["InboxReservation"],
+})
+
 InboxPostParams = TypedDict("InboxPostParams", {
     "pane": NotRequired["Target"],
     "body": str,
@@ -5111,6 +5133,18 @@ InboxPostParams = TypedDict("InboxPostParams", {
 })
 
 InboxPostResult = TypedDict("InboxPostResult", {
+    "post": "InboxPost",
+    "cursor": NotRequired["Cursor"],
+})
+
+InboxPublishParams = TypedDict("InboxPublishParams", {
+    "workspace": "Target",
+    "room": str,
+    "body": str,
+    "reply_to": NotRequired[str],
+})
+
+InboxPublishResult = TypedDict("InboxPublishResult", {
     "post": "InboxPost",
     "cursor": NotRequired["Cursor"],
 })
@@ -5125,6 +5159,38 @@ InboxReadResult = TypedDict("InboxReadResult", {
     "agents": List["InboxAgent"],
     "unread": Optional[int],
     "posts": List["InboxPost"],
+    "reservations": List["InboxReservation"],
+    "cursor": NotRequired["Cursor"],
+})
+
+InboxReleaseParams = TypedDict("InboxReleaseParams", {
+    "pane": NotRequired["Target"],
+    "id": str,
+})
+
+InboxReleaseResult = TypedDict("InboxReleaseResult", {
+    "cursor": NotRequired["Cursor"],
+})
+
+InboxRenewParams = TypedDict("InboxRenewParams", {
+    "pane": NotRequired["Target"],
+    "id": str,
+})
+
+InboxRenewResult = TypedDict("InboxRenewResult", {
+    "reservation": "InboxReservation",
+    "cursor": NotRequired["Cursor"],
+})
+
+InboxReserveParams = TypedDict("InboxReserveParams", {
+    "pane": NotRequired["Target"],
+    "service": str,
+    "environment": str,
+    "commit": str,
+})
+
+InboxReserveResult = TypedDict("InboxReserveResult", {
+    "reservation": "InboxReservation",
     "cursor": NotRequired["Cursor"],
 })
 
@@ -9339,8 +9405,13 @@ METHODS: Dict[str, Dict[str, Any]] = {
     "handoff.resume": {"mutating": True, "scope": "full", "pane_scope": "forbidden"},
     "handoff.send": {"mutating": True, "scope": "full", "pane_scope": "forbidden"},
     "image.upload": {"mutating": True, "scope": "pane", "pane_scope": "open"},
+    "inbox.peek": {"mutating": False, "scope": "full", "pane_scope": "forbidden"},
     "inbox.post": {"mutating": True, "scope": "pane", "pane_scope": "own_target"},
+    "inbox.publish": {"mutating": True, "scope": "full", "pane_scope": "forbidden"},
     "inbox.read": {"mutating": True, "scope": "pane", "pane_scope": "own_target"},
+    "inbox.release": {"mutating": True, "scope": "pane", "pane_scope": "own_target"},
+    "inbox.renew": {"mutating": True, "scope": "pane", "pane_scope": "own_target"},
+    "inbox.reserve": {"mutating": True, "scope": "pane", "pane_scope": "own_target"},
     "inbox.share": {"mutating": True, "scope": "full", "pane_scope": "forbidden"},
     "inbox.status": {"mutating": True, "scope": "pane", "pane_scope": "own_target"},
     "integration.doctor": {"mutating": False, "scope": "full", "pane_scope": "forbidden"},

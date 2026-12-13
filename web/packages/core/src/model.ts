@@ -355,6 +355,25 @@ export interface MentionName {
   created_at_ms: number;
 }
 
+export interface AgentPost {
+  id: string;
+  seq: number;
+  author: string;
+  harness: string;
+  workspace: string;
+  body: string;
+  reply_to: string | null;
+  sent_at_ms: number;
+}
+
+export interface AgentInbox {
+  room: string;
+  channel: string | null;
+  agents: { run: string; pane: string; workspace: string; branch: string | null; harness: string; name: string | null; state: string; status: string | null }[];
+  posts: AgentPost[];
+  reservations: { id: string; service: string; environment: string; owner: string; workspace: string; commit: string; expires_at_ms: number }[];
+}
+
 /** A `mention.list` row: the name plus what the picker shows. */
 export interface MentionEntry extends MentionName {
   label: string;
@@ -1164,6 +1183,8 @@ export interface AppApi {
   'pane.focus': { params: { pane: string }; result: unknown };
   /** `turn_started` is false for slash commands that open a picker or act locally; `interaction` is the picker they opened. */
   'agent.prompt': { params: { target: string; text: string }; result: { turn_started?: boolean; interaction?: string; /** A prompt starting with `@name` was sent as this message (spec 19). */ mention_sent?: string } };
+  'inbox.peek': { params: { workspace: string }; result: AgentInbox };
+  'inbox.publish': { params: { workspace: string; room: string; body: string; reply_to?: string }; result: { post: AgentPost } };
   'mention.list': { params: { workspace?: string }; result: { mentions: MentionEntry[] } };
   'mention.suggest': { params: { pane: string }; result: { name: string } };
   'mention.set': { params: { pane: string; name?: string; kind?: 'agent' | 'terminal'; delivery?: boolean }; result: MentionName };
@@ -1598,6 +1619,7 @@ export const MUTATING_METHODS: ReadonlySet<string> = new Set([
   'agent.interrupt',
   'agent.send_now',
   'agent.start',
+  'inbox.publish',
   'mention.set',
   'mention.clear',
   'tab.create',

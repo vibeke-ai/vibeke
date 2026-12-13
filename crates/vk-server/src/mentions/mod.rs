@@ -39,6 +39,11 @@ pub const K_MESSAGE: &str = "mention_message";
 pub const K_DELIVERY: &str = "mention_delivery";
 
 pub const METHODS: &[(&str, bool)] = &[
+    ("inbox.peek", false),
+    ("inbox.publish", true),
+    ("inbox.reserve", true),
+    ("inbox.renew", true),
+    ("inbox.release", true),
     ("inbox.read", true),
     ("inbox.post", true),
     ("inbox.status", true),
@@ -59,11 +64,19 @@ pub const METHODS: &[(&str, bool)] = &[
 ];
 
 /// Retrying a held delivery is the person's decision (§4.6).
-pub const PANE_FORBIDDEN: &[&str] = &["message.retry", "inbox.share"];
+pub const PANE_FORBIDDEN: &[&str] = &[
+    "message.retry",
+    "inbox.share",
+    "inbox.peek",
+    "inbox.publish",
+];
 
 /// Methods a pane-scoped caller may use on its own pane only (`api::pane_scope_of`): an agent
 /// changes its own existing name and reads only its own messages (§2.3).
 pub const OWN_PANE: &[&str] = &[
+    "inbox.reserve",
+    "inbox.renew",
+    "inbox.release",
     "inbox.read",
     "inbox.post",
     "inbox.status",
@@ -929,6 +942,7 @@ pub(crate) fn reset_for_retry(r: &mut DeliveryRec, now: i64) {
 
 /// Shapes for the API schema registry (`api_schema`).
 pub const DEFS: &str = r##"
+InboxReservation = {id: string, service: string, environment: string, commit: string, owner: string, workspace: string, expires_at_ms: int}
 InboxPost = {id: string, seq: int, author: string, harness: string, workspace: string, body: string, reply_to: string|null, sent_at_ms: int}
 InboxAgent = {run: string, pane: string, workspace: string, branch: string|null, harness: string, name: string|null, state: string, status: string|null}
 MentionName = {name: string, workspace: string, pane: string, kind: agent|terminal, delivery: bool, created_at_ms: int}
@@ -941,7 +955,12 @@ MentionThreadItem = {message: MentionMessage, deliveries: [MentionDelivery]}
 
 pub const SHAPES: &str = r##"
 # Read the shared inbox. Pane callers mark posts read for their current run.
-inbox.read :: {pane?: Target} => {channel: string|null, you: string|null, agents: [InboxAgent], unread: int|null, posts: [InboxPost]}
+inbox.read :: {pane?: Target} => {channel: string|null, you: string|null, agents: [InboxAgent], unread: int|null, posts: [InboxPost], reservations: [InboxReservation]}
+inbox.peek :: {workspace: Target} => {room: string, channel: string|null, agents: [InboxAgent], posts: [InboxPost], reservations: [InboxReservation]}
+inbox.publish :: {workspace: Target, room: string, body: string, reply_to?: string} => {post: InboxPost}
+inbox.reserve :: {pane?: Target, service: string, environment: string, commit: string} => {reservation: InboxReservation}
+inbox.renew :: {pane?: Target, id: string} => {reservation: InboxReservation}
+inbox.release :: {pane?: Target, id: string} => {}
 inbox.post :: {pane?: Target, body: string, reply_to?: string} => {post: InboxPost}
 inbox.status :: {pane?: Target, status: string} => {status: string|null}
 # Full scope only. Join a channel or return to the local workspace inbox.

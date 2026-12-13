@@ -94,6 +94,10 @@ test('right panel: changes tree, diff, commits, files, phone layout', async () =
     { event: 'UserPromptSubmit', extra: { prompt: 'Rebuild the homepage hero' } },
   ]);
 
+  host.cli(['inbox', 'status', 'Reviewing the migration', '--pane', site.pane]);
+  host.cli(['inbox', 'post', 'Ready for release?', '--pane', site.pane]);
+  host.cli(['inbox', 'reserve', 'website', 'staging', site.git('rev-parse', 'HEAD').trim(), '--pane', site.pane]);
+
   a = await launchApp({ ...host.env, VIBEKE_BIN: bin!, HOME: process.env.HOME ?? host.env.HOME! });
   const { page, app } = a;
   await resize(page, 1440, 900);
@@ -247,6 +251,20 @@ test('right panel: changes tree, diff, commits, files, phone layout', async () =
   await panel.getByRole('tab', { name: 'Changes' }).click();
   await expect(item(/^atoms\.tsx/)).toBeVisible({ timeout: 15_000 });
 
+  // The shared inbox can be read without taking an agent's messages.
+  await panel.getByRole('tab', { name: 'Agent inbox' }).click();
+  await expect(panel.getByText('Reviewing the migration')).toBeVisible();
+  await expect(panel.getByText('website · staging')).toBeVisible();
+  await expect(panel.getByText('Ready for release?')).toBeVisible();
+  await panel.getByRole('button', { name: 'Reply', exact: true }).click();
+  await panel.getByRole('textbox').fill('Waiting for checks');
+  await panel.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(panel.getByText('Waiting for checks')).toBeVisible();
+  const posts = JSON.parse(host.cli(['inbox', 'read', '--pane', site.pane])).posts;
+  expect(posts[1]).toMatchObject({ author: 'user', reply_to: posts[0].id });
+  await shoot(app, page, 'panel-agent-inbox');
+  await panel.getByRole('tab', { name: 'Changes' }).click();
+
   // Phone: the panel covers the screen; a file opens an inline diff.
   await resize(page, 390, 844);
   await expect(panel).toHaveCount(0);
@@ -258,6 +276,12 @@ test('right panel: changes tree, diff, commits, files, phone layout', async () =
   await sheet.getByRole('treeitem', { name: /^chat\.tsx/ }).click();
   await expect(sheet.locator('[data-diff-scroll]')).toContainText('// changed', { timeout: 15_000 });
   await shoot(app, page, 'panel-mobile-diff');
+  await sheet.getByRole('tab', { name: 'Agent inbox' }).click();
+  await expect(sheet.getByText('Waiting for checks')).toBeVisible();
+  await sheet.getByRole('textbox').fill('Checks passed');
+  await sheet.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(sheet.getByText('Checks passed')).toBeVisible();
+  await shoot(app, page, 'panel-mobile-agent-inbox');
   await page.keyboard.press('Escape');
   await expect(sheet).toHaveCount(0);
   await resize(page, 1440, 900);

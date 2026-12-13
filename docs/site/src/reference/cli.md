@@ -154,6 +154,9 @@ Use `--json` to print JSON. Non-terminal output also uses JSON.
 
 | Verb | Positionals | Method | Description |
 |---|---|---|---|
+| `reserve` | `<service>` `<environment>` `<commit>` | `inbox.reserve` | <service> <environment> <full-commit-sha> reserve a deployment for 15 minutes |
+| `renew` | `<id>` | `inbox.renew` | <reservation-id> renew a deployment for 15 minutes |
+| `release` | `<id>` | `inbox.release` | <reservation-id> release your deployment reservation |
 | `read` | - | `inbox.read` | [--pane TARGET] show agents and shared posts |
 | `status` | `<status>` | `inbox.status` | <summary> publish one line about your task |
 | `post` | `<body>` | `inbox.post` | <text> [--reply-to ID] share a note with the inbox |

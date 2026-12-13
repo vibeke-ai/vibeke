@@ -2530,6 +2530,41 @@
         "sent_at_ms"
       ]
     },
+    "InboxReservation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "service": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "workspace": {
+          "type": "string"
+        },
+        "expires_at_ms": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "service",
+        "environment",
+        "commit",
+        "owner",
+        "workspace",
+        "expires_at_ms"
+      ]
+    },
     "Interaction": {
       "type": "object",
       "properties": {
@@ -19626,6 +19661,65 @@
         ]
       }
     },
+    "inbox.peek": {
+      "mutating": false,
+      "scope": "full",
+      "pane_scope": "forbidden",
+      "params": {
+        "type": "object",
+        "properties": {
+          "workspace": {
+            "$ref": "#/$defs/Target"
+          }
+        },
+        "required": [
+          "workspace"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/InboxAgent"
+            }
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/InboxPost"
+            }
+          },
+          "reservations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/InboxReservation"
+            }
+          }
+        },
+        "required": [
+          "room",
+          "channel",
+          "agents",
+          "posts",
+          "reservations"
+        ]
+      }
+    },
     "inbox.post": {
       "mutating": true,
       "scope": "pane",
@@ -19644,6 +19738,47 @@
           }
         },
         "required": [
+          "body"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "$ref": "#/$defs/InboxPost"
+          },
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          }
+        },
+        "required": [
+          "post"
+        ]
+      }
+    },
+    "inbox.publish": {
+      "mutating": true,
+      "scope": "full",
+      "pane_scope": "forbidden",
+      "params": {
+        "type": "object",
+        "properties": {
+          "workspace": {
+            "$ref": "#/$defs/Target"
+          },
+          "room": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "reply_to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace",
+          "room",
           "body"
         ]
       },
@@ -19719,6 +19854,12 @@
               "$ref": "#/$defs/InboxPost"
             }
           },
+          "reservations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/InboxReservation"
+            }
+          },
           "cursor": {
             "$ref": "#/$defs/Cursor"
           }
@@ -19728,7 +19869,109 @@
           "you",
           "agents",
           "unread",
-          "posts"
+          "posts",
+          "reservations"
+        ]
+      }
+    },
+    "inbox.release": {
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target",
+      "params": {
+        "type": "object",
+        "properties": {
+          "pane": {
+            "$ref": "#/$defs/Target"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          }
+        }
+      }
+    },
+    "inbox.renew": {
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target",
+      "params": {
+        "type": "object",
+        "properties": {
+          "pane": {
+            "$ref": "#/$defs/Target"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "reservation": {
+            "$ref": "#/$defs/InboxReservation"
+          },
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          }
+        },
+        "required": [
+          "reservation"
+        ]
+      }
+    },
+    "inbox.reserve": {
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target",
+      "params": {
+        "type": "object",
+        "properties": {
+          "pane": {
+            "$ref": "#/$defs/Target"
+          },
+          "service": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "environment",
+          "commit"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "reservation": {
+            "$ref": "#/$defs/InboxReservation"
+          },
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          }
+        },
+        "required": [
+          "reservation"
         ]
       }
     },

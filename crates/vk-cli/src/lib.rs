@@ -421,6 +421,27 @@ pub const COMMANDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ),
     (
         "inbox",
+        "reserve",
+        "inbox.reserve",
+        &["service", "environment", "commit"],
+        "<service> <environment> <full-commit-sha> reserve a deployment for 15 minutes",
+    ),
+    (
+        "inbox",
+        "renew",
+        "inbox.renew",
+        &["id"],
+        "<reservation-id> renew a deployment for 15 minutes",
+    ),
+    (
+        "inbox",
+        "release",
+        "inbox.release",
+        &["id"],
+        "<reservation-id> release your deployment reservation",
+    ),
+    (
+        "inbox",
         "read",
         "inbox.read",
         &[],
