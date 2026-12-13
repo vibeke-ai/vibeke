@@ -1,4 +1,4 @@
-//! What the mention handler adds to the `adapter.signal` reply of Claude and Codex hooks
+//! What the mention handler adds to the `adapter.signal` reply of supported hooks
 //! (spec 19 §4.3). The `vibeke hook` shim prints the reply's `hook_output` for the harness.
 //!
 //! - [`before_signal`] runs before the signal is routed and may block: a person's prompt that
@@ -13,11 +13,7 @@
 
 use super::delivery::{parse_envelope, sender_label};
 use super::*;
-use crate::agents::harness::{Family, Harness};
-
-fn supported(h: Harness) -> bool {
-    matches!(h.family(), Family::Claude | Family::Codex)
-}
+use crate::agents::harness::Harness;
 
 fn context(event: &str, text: String) -> Value {
     json!({"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}})
@@ -35,13 +31,16 @@ pub fn before_signal(
     event: &str,
     p: &Value,
 ) -> Option<Value> {
-    if !supported(h) {
+    if !delivery::has_mention_hooks(Some(h)) {
         return None;
     }
     match event {
         "UserPromptSubmit" => leading_send(server, pane, h, p),
         // Messages that arrived during the turn keep it going, so the agent reads them before
         // it goes idle; otherwise the reminder for an unanswered one.
+        // agy treats a Stop continuation as a system message. Leave queued
+        // peer content for the next prompt or idle envelope instead.
+        "Stop" if h.id() == "antigravity" => stop_reminder(server, pane),
         "Stop" => own_agent(server, pane, p)
             .then(|| waiting_for(server, pane))
             .flatten()
@@ -59,7 +58,7 @@ pub fn after_signal(
     event: &str,
     p: &Value,
 ) -> Option<Value> {
-    if !supported(h) {
+    if !delivery::has_mention_hooks(Some(h)) {
         return None;
     }
     let own = match event {
@@ -69,6 +68,9 @@ pub fn after_signal(
     };
     // Queued messages ride along on the prompt or the tool result (§4.3).
     let queued = match event {
+        "PreInvocation" if h.id() == "antigravity" && own_agent(server, pane, p) => {
+            waiting_for(server, pane)
+        }
         "UserPromptSubmit" | "PostToolUse" if own_agent(server, pane, p) => {
             waiting_for(server, pane)
         }

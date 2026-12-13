@@ -8,7 +8,7 @@
 //! - [`delivery`]: the engine that types a one-line envelope into an idle recipient (§4.1–4.2).
 //! - [`input_box`]: whether the recipient's input box is empty, read from the styled screen.
 //! - [`scrub`]: envelope lines in pane reads and transcripts lose their preview and nonce.
-//! - [`hooks`]: what the Claude and Codex hooks add to the `adapter.signal` reply (§4.3–4.5).
+//! - [`hooks`]: what the integration hooks add to the `adapter.signal` reply (§4.3–4.5).
 //! - [`restore`]: clears a blocked leading-mention prompt that the harness put back.
 
 pub mod delivery;

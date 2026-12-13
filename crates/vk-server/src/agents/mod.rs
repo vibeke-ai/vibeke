@@ -3761,6 +3761,18 @@ pub async fn api(server: &Arc<Server>, ctx: &Ctx, method: &str, p: &Value) -> Op
             let h = route::effective(server, &pane, h);
             let event = s(p, "event").unwrap_or("").to_string();
             let payload = p.get("payload").cloned().unwrap_or(Value::Null);
+            // Normalize before mention routing so the original envelope is authenticated
+            // while observers only see its scrubbed form.
+            let (event, payload) = if h.id() == "antigravity" && method == "adapter.signal" {
+                let Some((name, normalized)) =
+                    route::antigravity(&event, &payload, &vk_agents::Dirs::from_env().gemini)
+                else {
+                    return Some(Ok(json!({})));
+                };
+                (name.to_string(), normalized)
+            } else {
+                (event, payload)
+            };
             let pid = p
                 .get("pid")
                 .and_then(Value::as_u64)
@@ -3790,6 +3802,13 @@ pub async fn api(server: &Arc<Server>, ctx: &Ctx, method: &str, p: &Value) -> Op
                 }
             }
             if method == "adapter.signal" {
+                // A later agy invocation can receive messages, but its repeated
+                // lastUserInput must neither start a turn nor resend a mention.
+                if h.id() == "antigravity" && event == "PreInvocation" {
+                    let extra =
+                        crate::mentions::hooks::after_signal(server, &pane, h, &event, &payload);
+                    return Some(Ok(crate::mentions::hooks::merge_reply(json!({}), extra)));
+                }
                 // Spec 19 §4.3: a person's leading mention is sent instead of starting a turn,
                 // and the reminder for an unanswered message keeps the turn going. Neither is
                 // routed as a state change.

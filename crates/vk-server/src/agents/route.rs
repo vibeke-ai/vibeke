@@ -26,12 +26,6 @@ pub(super) fn signal(server: &Arc<Server>, pane: &str, h: Harness, event: &str, 
     if super::arbiter::handle_signal(server, pane, event, p) {
         return;
     }
-    if h.id() == "antigravity" {
-        if let Some((name, payload)) = antigravity(event, p, &vk_agents::Dirs::from_env().gemini) {
-            on_signal(server, pane, h, name, &payload);
-        }
-        return;
-    }
     match h.family() {
         Family::Pi | Family::Omp => on_extension_signal(server, pane, h, event, p),
         Family::OpenCode => super::opencode::on_event(server, pane, h, event, p),
@@ -178,7 +172,11 @@ fn manifests_json() -> Value {
 }
 
 // Global hooks are shared with the IDE. Only bind top-level CLI conversations.
-fn antigravity(event: &str, p: &Value, gemini: &std::path::Path) -> Option<(&'static str, Value)> {
+pub(super) fn antigravity(
+    event: &str,
+    p: &Value,
+    gemini: &std::path::Path,
+) -> Option<(&'static str, Value)> {
     let id = p["conversationId"].as_str()?;
     if id.is_empty()
         || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
@@ -203,7 +201,9 @@ fn antigravity(event: &str, p: &Value, gemini: &std::path::Path) -> Option<(&'st
     }
     let name = match event {
         "SessionStart" => "SessionStart",
-        "PreInvocation" => "UserPromptSubmit",
+        // Tool results trigger another invocation with the same lastUserInput.
+        "PreInvocation" if p["invocationNum"].as_u64().unwrap_or(0) == 0 => "UserPromptSubmit",
+        "PreInvocation" => "PreInvocation",
         "Stop" if p["fullyIdle"] != false => "Stop",
         _ => return None,
     };

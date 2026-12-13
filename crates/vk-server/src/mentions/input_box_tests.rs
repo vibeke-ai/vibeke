@@ -143,3 +143,22 @@ fn faint_styles() {
     assert!(!is_faint(&st(Color::Rgb(230, 230, 230), 0)));
     assert!(!is_faint(&st(Color::Rgb(217, 119, 87), 0)));
 }
+
+#[test]
+fn agy_requires_an_idle_footer_and_empty_input() {
+    let check = |text: &str, footer: &str| {
+        antigravity(&screen(&format!("{RULE}\n> {text}\n{RULE}\n{footer}")))
+    };
+    let hint = "? for shortcuts";
+    assert_eq!(
+        check(
+            "Auto mode: edits & safe commands auto-approved (shift+tab to cycle)",
+            hint
+        ),
+        InputBox::Empty
+    );
+    assert_eq!(check("", hint), InputBox::Empty);
+    assert_eq!(check("draft", hint), InputBox::Draft("draft".into()));
+    assert_eq!(check("draft", "auto · model"), InputBox::Unknown);
+    assert_eq!(check("", "esc to cancel"), InputBox::Unknown);
+}

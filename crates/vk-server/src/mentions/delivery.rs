@@ -45,7 +45,7 @@ pub(crate) fn typing_wait(server: &Server, pane: &str) -> Option<Duration> {
 
 /// Why typing into `pane` now could mix with the user's input, if it could: the input box is
 /// not provably empty, or someone typed into it in the last [`QUIET_INPUT`].
-/// For Claude and Codex, whose box Vibeke knows, an unreadable input box counts as unsafe and a
+/// For Claude, Codex and Antigravity, an unreadable input box counts as unsafe and a
 /// placeholder as empty ([`super::input_box`]); other harnesses only refuse a box that visibly
 /// holds text.
 pub(crate) fn input_unsafe(
@@ -94,7 +94,9 @@ pub fn start(server: &Arc<Server>) {
 
 /// The harness families whose hooks expand envelopes (§4.3).
 pub(crate) fn has_mention_hooks(h: Option<Harness>) -> bool {
-    h.is_some_and(|h| matches!(h.family(), Family::Claude | Family::Codex))
+    h.is_some_and(|h| {
+        h.id() == "antigravity" || matches!(h.family(), Family::Claude | Family::Codex)
+    })
 }
 
 /// The sender as the envelope and the hook context name it.

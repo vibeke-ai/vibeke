@@ -125,13 +125,17 @@ fn agent_pane(s: &Session, tag: &str, split_of: Option<&str>) -> Agent {
 
 /// Run the real hook shim for `agent` (`vibeke hook claude <event>`); its stdout as JSON.
 fn hook(s: &Session, agent: &Agent, event: &str, payload: Value) -> Value {
+    hook_for(s, agent, "claude", event, payload)
+}
+
+fn hook_for(s: &Session, agent: &Agent, harness: &str, event: &str, payload: Value) -> Value {
     let mut c = Command::new(bin());
     c.env("VIBEKE", "1")
         .env("VIBEKE_SOCKET", s.socket())
         .env("VIBEKE_PANE_TOKEN", &agent.token)
         .env_remove("VIBEKE_HEADLESS_OWNER")
         .env_remove("VIBEKE_HOOK_TEE")
-        .args(["hook", "claude", event])
+        .args(["hook", harness, event])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
@@ -710,4 +714,57 @@ fn delivery_waits_for_an_empty_input_box_and_envelopes_work_once() {
         "the nonce leaked into events"
     );
     user.check_events();
+}
+
+#[test]
+fn antigravity_routes_mentions_once_and_receives_peer_context() {
+    let s = Session::new();
+    let a = agent_pane(&s, "a", None);
+    let b = agent_pane(&s, "b", Some(&a.pane));
+    let mut user = Api::user(&s);
+    user.ok("mention.set", json!({"pane": a.pane, "name": "coder"}));
+    user.ok("mention.set", json!({"pane": b.pane, "name": "reviewer"}));
+    session_start(&s, &a, "a");
+    let path = vk_agents::Dirs::from_env()
+        .gemini
+        .join("antigravity-cli/brain/demo/.system_generated/logs/transcript.jsonl");
+    let agy = |event: &str, text: &str, n: u32| {
+        hook_for(
+            &s,
+            &b,
+            "antigravity",
+            event,
+            json!({"conversationId":"demo","transcriptPath":path,"lastUserInput":text,"invocationNum":n}),
+        )
+    };
+    let roster = agy("SessionStart", "", 0);
+    assert!(
+        roster["injectSteps"][0]["systemMessage"]["systemMessage"]
+            .as_str()
+            .unwrap()
+            .contains("@coder"),
+        "{roster}"
+    );
+    let prompt = "@coder Check the migration";
+    assert_eq!(
+        agy("PreInvocation", prompt, 0)["terminationBehavior"],
+        "terminate"
+    );
+    assert_eq!(agy("PreInvocation", prompt, 1), Value::Null);
+    agy("PreInvocation", "Please review", 0);
+    let mut sender = Api::pane(&s, &a.token);
+    sender.ok(
+        "message.send",
+        json!({"to":["reviewer"],"body":"The migration is ready","expects_reply":true}),
+    );
+    let received = agy("PreInvocation", "Please review", 1);
+    assert!(
+        received["injectSteps"][0]["userMessage"]
+            .as_str()
+            .unwrap()
+            .contains("The migration is ready"),
+        "{received}"
+    );
+    assert_eq!(agy("Stop", "", 0)["decision"], "continue");
+    assert_eq!(agy("Stop", "", 0), Value::Null);
 }

@@ -49,6 +49,16 @@ const PI: SlashCommand[] = [
 ];
 
 export const SLASH_COMMANDS: Record<string, SlashCommand[]> = {
+  antigravity: [
+    { command: '/context', description: 'Show context usage' },
+    { command: '/usage', description: 'Show model quota usage' },
+    { command: '/model', description: 'Choose a model', takesArg: true },
+    { command: '/mcp', description: 'Manage MCP servers' },
+    { command: '/hooks', description: 'Manage hooks' },
+    { command: '/resume', description: 'Resume a conversation' },
+    { command: '/clear', description: 'Start a new conversation', dangerous: true },
+    { command: '/help', description: 'Show commands and shortcuts' },
+  ],
   claude: CLAUDE,
   codex: CODEX,
   pi: PI,
@@ -71,6 +81,6 @@ export function quickRepliesFor(harness: string | null | undefined, custom: Reco
 
 export const harnessLabel = (h: string | null | undefined): string => {
   if (!h) return '';
-  const known: Record<string, string> = { claude: 'Claude', codex: 'Codex', pi: 'pi', omp: 'omp' };
+  const known: Record<string, string> = { antigravity: 'Antigravity', claude: 'Claude', codex: 'Codex', pi: 'pi', omp: 'omp' };
   return known[h.toLowerCase()] ?? h;
 };

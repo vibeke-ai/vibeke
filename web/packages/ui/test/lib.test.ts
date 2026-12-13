@@ -7,7 +7,7 @@ import { parseDiff, tokenize, langOf } from '../src/lib/highlight';
 import { nextPollDelay } from '../src/lib/poll';
 import { base64Std, shortDuration, shortPath } from '../src/lib/format';
 import { parsePrefs, PrefsStore, DEFAULT_PREFS } from '../src/lib/prefs';
-import { quickRepliesFor, slashCommandsFor } from '../src/lib/harness';
+import { harnessLabel, quickRepliesFor, slashCommandsFor } from '../src/lib/harness';
 
 describe('ansi', () => {
   test('SGR colours become styles, other escapes vanish', () => {
@@ -241,6 +241,8 @@ describe('harness data', () => {
     expect(quickRepliesFor('codex', { codex: ['y'], '*': ['x'] })).toEqual(['y']);
     expect(slashCommandsFor('claude').map((c) => c.command)).toContain('/compact');
     expect(slashCommandsFor('codex').map((c) => c.command)).toContain('/diff');
+    expect(harnessLabel('antigravity')).toBe('Antigravity');
+    expect(slashCommandsFor('antigravity').find((c) => c.command === '/clear')?.dangerous).toBe(true);
     expect(slashCommandsFor(null)).toEqual([]);
   });
 });

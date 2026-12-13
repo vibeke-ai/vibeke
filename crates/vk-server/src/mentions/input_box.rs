@@ -45,6 +45,9 @@ struct Cell {
 pub(crate) fn of_pane(server: &Server, pane: &str, harness: Option<Harness>) -> Option<InputBox> {
     let rt = server.pane_rt(pane)?;
     let rows = rt.screen.lock().unwrap().engine.visible_rows();
+    if harness.is_some_and(|h| h.id() == "antigravity") {
+        return Some(antigravity(&rows));
+    }
     Some(read(&rows, harness.map(|h| h.family())))
 }
 
@@ -60,6 +63,33 @@ pub(crate) fn read(rows: &[Row], family: Option<Family>) -> InputBox {
         InputBox::Unknown => plain(rows),
         known => known,
     }
+}
+
+// agy hides the shortcuts hint as soon as the user types. Require a complete
+// idle composer, including its footer, before sending anything into the pane.
+fn antigravity(rows: &[Row]) -> InputBox {
+    let grid: Vec<_> = rows.iter().map(cells).collect();
+    let Some(end) = grid.iter().rposition(|row| !text_of(row).trim().is_empty()) else {
+        return InputBox::Unknown;
+    };
+    if end < 3
+        || !text_of(&grid[end])
+            .trim_start()
+            .starts_with("? for shortcuts")
+        || !is_rule(&text_of(&grid[end - 1]))
+        || !is_rule(&text_of(&grid[end - 3]))
+    {
+        return InputBox::Unknown;
+    }
+    let Some(body) = after_marker(&grid[end - 2], &['>']) else {
+        return InputBox::Unknown;
+    };
+    // Some terminals render the mode hint without faint styling.
+    if text_of(body).trim() == "Auto mode: edits & safe commands auto-approved (shift+tab to cycle)"
+    {
+        return InputBox::Empty;
+    }
+    classify(&[body])
 }
 
 fn plain(rows: &[Row]) -> InputBox {

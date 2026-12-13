@@ -16,6 +16,8 @@ Start a new `agy` session in a Vibeke pane. Send your first prompt. Open Chat on
 
 Vibeke adds a group named `vibeke` to `~/.gemini/config/hooks.json`. It writes the skill to `~/.gemini/antigravity-cli/skills/vibeke/SKILL.md`. To remove both, run `vibeke integration uninstall antigravity`.
 
+To let Antigravity send and answer [messages](../mentions.md), run `vibeke integration install agy --mcp`. This adds the Vibeke tools to `~/.gemini/config/mcp_config.json`. Restart Antigravity after installation. Use `vibeke integration uninstall agy --mcp` to remove the tools.
+
 ## Terminal detection
 
 Vibeke ships a manifest for these agents without an integration:

@@ -20,6 +20,19 @@ argv = ["agy"]
 session_id_format = "none"
 prompt_arg = "flag:--prompt-interactive"
 
+[resume]
+argv = ["agy", "--conversation", "{resume_id}"]
+
+[yolo]
+flags = ["--dangerously-skip-permissions"]
+
+[[capabilities]]
+versions = "*"
+mode = "tui"
+verified = true
+observe = true
+resume = true
+
 [integration]
 transports = ["hooks", "screen", "process"]
 install = "builtin:antigravity"

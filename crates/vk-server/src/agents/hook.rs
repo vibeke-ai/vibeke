@@ -86,6 +86,28 @@ struct Req<'a> {
     payload: &'a Value,
 }
 
+// Antigravity uses injected steps for context, terminate for intercepted prompts
+// and continue for a Stop reminder. Never promote a peer's text to a system instruction.
+fn agy_output(event: &str, out: &Value) -> Option<Value> {
+    if out["decision"] == "block" {
+        let reason = out["reason"].as_str()?;
+        return Some(if event == "Stop" {
+            json!({"decision":"continue","reason":reason})
+        } else {
+            json!({"terminationBehavior":"terminate","injectSteps":[{"errorMessage":{"userMessage":reason}}]})
+        });
+    }
+    let text = out
+        .pointer("/hookSpecificOutput/additionalContext")?
+        .as_str()?;
+    let step = if event == "SessionStart" {
+        json!({"systemMessage":{"systemMessage":text}})
+    } else {
+        json!({"userMessage":text})
+    };
+    Some(json!({"injectSteps":[step]}))
+}
+
 /// One connect → hello → signal/gate → (print decision → ack) exchange.
 fn exchange(r: &Req) -> Result<(), Failure> {
     let mut stream = UnixStream::connect(r.socket).map_err(|_| Failure::Retry)?;
@@ -105,6 +127,16 @@ fn exchange(r: &Req) -> Result<(), Failure> {
             .and_then(|r| r.get("hook_output"))
             .filter(|o| o.is_object())
         {
+            let translated;
+            let out = if r.harness == "antigravity" {
+                let Some(value) = agy_output(r.event, out) else {
+                    return Ok(());
+                };
+                translated = value;
+                &translated
+            } else {
+                out
+            };
             let mut stdout = std::io::stdout();
             let _ = stdout
                 .write_all(serde_json::to_string(out).unwrap_or_default().as_bytes())

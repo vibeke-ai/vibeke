@@ -710,7 +710,7 @@ fn update(g: &Global, args: &[String]) -> i32 {
     }
 }
 
-/// `--mcp`: the MCP server entry for harnesses with an MCP client config (Claude, Codex).
+/// `--mcp`: the MCP server entry for harnesses with an MCP client config (Claude, Codex, Antigravity).
 fn run_mcp(
     verb: &str,
     hs: Vec<Harness>,
@@ -721,7 +721,7 @@ fn run_mcp(
 ) -> i32 {
     let hs: Vec<Harness> = hs
         .into_iter()
-        .filter(|h| matches!(h, Harness::Claude | Harness::Codex))
+        .filter(|h| matches!(h, Harness::Claude | Harness::Codex | Harness::Antigravity))
         .collect();
     let mut code = EXIT_OK;
     for h in hs {
@@ -791,7 +791,9 @@ fn run_mcp(
                 }
             }
             _ => {
-                eprintln!("vibeke integration install|uninstall|status <claude|codex|all> --mcp");
+                eprintln!(
+                    "vibeke integration install|uninstall|status <claude|codex|antigravity|all> --mcp"
+                );
                 return EXIT_USAGE;
             }
         }

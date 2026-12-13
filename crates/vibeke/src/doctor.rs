@@ -639,9 +639,18 @@ async fn check_sockets(r: &mut Report, g: &Global) {
 
 async fn check_integrations(r: &mut Report) {
     let dirs = Dirs::from_env();
-    for h in [Harness::Claude, Harness::Codex] {
+    for h in [Harness::Claude, Harness::Codex, Harness::Antigravity] {
         let id = h.id();
         let st = vk_agents::status(h, &dirs);
+        let binary = if h == Harness::Antigravity { "agy" } else { id };
+        let version = cmd_output(binary, &["--version"], 2, false).await;
+        if h == Harness::Antigravity
+            && version.is_none()
+            && !dirs.gemini.join("antigravity-cli").is_dir()
+            && st.state == InstallState::NotInstalled
+        {
+            continue;
+        }
         let install = format!("vibeke integration install {id}");
         match st.state {
             InstallState::Installed => r.add(
@@ -691,7 +700,7 @@ async fn check_integrations(r: &mut Report) {
                 "run /hooks in Codex once and trust the Vibeke hooks",
             );
         }
-        match cmd_output(id, &["--version"], 2, false).await {
+        match version {
             Some(v) if !v.trim().is_empty() => r.add(
                 INTEG,
                 Level::Pass,
@@ -758,7 +767,7 @@ async fn check_mentions(r: &mut Report, g: &Global) {
         return;
     }
     let dirs = Dirs::from_env();
-    for h in [Harness::Claude, Harness::Codex] {
+    for h in [Harness::Claude, Harness::Codex, Harness::Antigravity] {
         let id = h.id();
         let names: Vec<String> = mentions
             .iter()

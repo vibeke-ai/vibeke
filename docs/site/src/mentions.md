@@ -2,7 +2,7 @@
 
 You can give a pane a short name, such as `@reviewer`. Then you, or an agent in another pane, can send a message to that name. The reply comes back to the pane that asked.
 
-Messages stay in one workspace on one machine. Claude Code and Codex agents can receive messages.
+Messages stay in one workspace on one machine. Claude Code, Codex and Antigravity agents can receive messages.
 
 ## Name a pane
 
@@ -52,6 +52,7 @@ A busy agent gets the message at the next chance. The integration of the agent a
 | Claude Code, Codex | With your next prompt, after a tool call, or when the turn ends |
 | pi, omp | With your next prompt, after a tool call, or in a new turn when the turn ends |
 | OpenCode | With your next prompt, after a tool call, or in a new turn when the session is idle |
+| Antigravity | Before the next model call or when the agent is idle |
 | Hermes | With your next prompt |
 | ACP agents | With your next prompt, or in a new turn when the turn ends |
 
@@ -63,7 +64,7 @@ In both cases, the agent sees who wrote the message, how to reply, and the list 
 
 The receiving agent can answer with a reply. The reply goes to the pane that sent the message. The sender sees it as a new message. If the agent stops without a reply, it gets one reminder.
 
-To use messages, install the agent integration. Run `vibeke integration install claude` or `vibeke integration install codex`. To let the agent send and reply on its own, also run `vibeke integration install claude --mcp`. This adds the Vibeke tools to the agent. Run `vibeke doctor` to see what is missing.
+To use messages, install the agent integration. Run `vibeke integration install claude`. For Codex or Antigravity, replace `claude` with `codex` or `agy` in both commands. To let the agent send and reply on its own, also run `vibeke integration install claude --mcp`. This adds the Vibeke tools to the agent. Run `vibeke doctor` to see what is missing.
 
 ## Answer and read messages
 

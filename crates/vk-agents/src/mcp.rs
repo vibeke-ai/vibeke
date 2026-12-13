@@ -7,13 +7,14 @@
 //!   (`$CLAUDE_CONFIG_DIR/.claude.json` when the config dir is redirected); `settings.json` has
 //!   no server definitions. Entry: `{"type": "stdio", "command": <bin>, "args": ["mcp"],
 //!   "env": {}}`. Claude passes its environment (incl. `VIBEKE_PANE_TOKEN`) to stdio servers.
+//! * **Antigravity**: `~/.gemini/config/mcp_config.json` under `mcpServers`.
 //! * **Codex**: `<codex>/config.toml` table `[mcp_servers.vibeke]` with `command`, `args`,
 //!   `env_vars` (Codex starts MCP servers with a filtered environment; these names are passed
 //!   through) and a longer `tool_timeout_sec` for page loads. Edited with `toml_edit`, so
 //!   comments and formatting elsewhere survive.
 //!
 //! Our entry is recognised by its shape (`args == ["mcp"]`, command named `vibeke`), not by a
-//! marker key, so neither harness sees unknown keys.
+//! marker key, so no harness sees unknown keys.
 
 use crate::install::{
     Dirs, FileChange, Harness, Plan, PlanKind, parse_root, read_file, render, resolve_symlink,
@@ -50,6 +51,7 @@ pub fn mcp_config_file(h: Harness, dirs: &Dirs) -> Result<PathBuf> {
                 Ok(dirs.claude.join(".claude.json"))
             }
         }
+        Harness::Antigravity => Ok(dirs.gemini.join("config/mcp_config.json")),
         Harness::Codex => Ok(dirs.codex.join("config.toml")),
         other => bail!(
             "{} has no MCP client config; it gets Vibeke tools from its extension",
@@ -114,7 +116,11 @@ pub fn mcp_status(h: Harness, dirs: &Dirs) -> Result<McpStatus> {
                 Some(e) => {
                     let cmd = e.get("command").and_then(Value::as_str).map(str::to_string);
                     let ours = is_ours(cmd.as_deref(), &json_args(e));
-                    (ours, cmd, !ours)
+                    (
+                        ours && !(h == Harness::Antigravity && e["disabled"] == true),
+                        cmd,
+                        !ours,
+                    )
                 }
             }
         }
@@ -162,7 +168,7 @@ fn plan(h: Harness, dirs: &Dirs, bin: Option<&Path>) -> Result<Plan> {
     let mut notes = Vec::new();
     let after = match h {
         Harness::Codex => codex_after(&path, text, bin, &mut notes)?,
-        _ => claude_after(&path, text, bin)?,
+        _ => json_after(h, &path, text, bin)?,
     };
     if bin.is_some() {
         notes.push(format!(
@@ -188,18 +194,27 @@ fn plan(h: Harness, dirs: &Dirs, bin: Option<&Path>) -> Result<Plan> {
     })
 }
 
-fn claude_after(path: &Path, text: Option<&str>, bin: Option<&Path>) -> Result<Option<String>> {
+fn json_after(
+    h: Harness,
+    path: &Path,
+    text: Option<&str>,
+    bin: Option<&Path>,
+) -> Result<Option<String>> {
     let original = parse_root(path, text)?;
     let mut root = original.clone();
     let obj = root.as_object_mut().expect("checked object");
     match bin {
         Some(bin) => {
-            let want = json!({
-                "type": "stdio",
-                "command": bin.display().to_string(),
-                "args": ["mcp"],
-                "env": {},
-            });
+            let want = if h == Harness::Antigravity {
+                json!({"command":bin.display().to_string(),"args":["mcp"],"disabled":false})
+            } else {
+                json!({
+                    "type": "stdio",
+                    "command": bin.display().to_string(),
+                    "args": ["mcp"],
+                    "env": {},
+                })
+            };
             let servers = obj
                 .entry("mcpServers")
                 .or_insert_with(|| Value::Object(Map::new()))
@@ -215,7 +230,15 @@ fn claude_after(path: &Path, text: Option<&str>, bin: Option<&Path>) -> Result<O
                 }
                 // Keep user additions (e.g. env) on our entry; update command/args/type.
                 let mut merged = cur.clone();
-                for k in ["type", "command", "args"] {
+                for k in [
+                    "command",
+                    "args",
+                    if h == Harness::Antigravity {
+                        "disabled"
+                    } else {
+                        "type"
+                    },
+                ] {
                     merged[k] = want[k].clone();
                 }
                 servers.insert(SERVER_NAME.into(), merged);
@@ -388,6 +411,36 @@ mod tests {
         let p = plan_mcp_install(h, d, Path::new(BIN)).unwrap();
         apply(&p).unwrap();
         p
+    }
+
+    #[test]
+    fn antigravity_mcp_preserves_other_servers_and_checks_ownership() {
+        let t = tempfile::tempdir().unwrap();
+        let d = dirs(&t);
+        let h = Harness::Antigravity;
+        let file = d.gemini.join("config/mcp_config.json");
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        let other = json!({"mcpServers":{"example":{"command":"example"}}});
+        fs::write(&file, other.to_string()).unwrap();
+        install(h, &d);
+        assert!(mcp_status(h, &d).unwrap().installed);
+        assert!(!plan_mcp_install(h, &d, Path::new(BIN)).unwrap().changed());
+        let mut value: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+        assert_eq!(
+            value["mcpServers"]["vibeke"],
+            json!({"command":BIN,"args":["mcp"],"disabled":false})
+        );
+        value["mcpServers"]["vibeke"]["disabled"] = json!(true);
+        fs::write(&file, value.to_string()).unwrap();
+        assert!(!mcp_status(h, &d).unwrap().installed);
+        apply(&plan_mcp_uninstall(h, &d).unwrap()).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&fs::read(&file).unwrap()).unwrap(),
+            other
+        );
+        value["mcpServers"]["vibeke"]["command"] = json!("other");
+        fs::write(&file, value.to_string()).unwrap();
+        assert!(plan_mcp_install(h, &d, Path::new(BIN)).is_err());
     }
 
     #[test]

@@ -1729,6 +1729,13 @@ mod m2_tests {
         let agy = Harness::from_id("antigravity").unwrap();
         assert_eq!(agy.launch_argv(None, &[], None), a(&["agy"]));
         assert_eq!(
+            agy.resume_argv("demo"),
+            a(&["agy", "--conversation", "demo"])
+        );
+        assert!(agy.capabilities().iter().any(|c| c == "resume"));
+        assert!(yolo(agy, &a(&["agy", "--dangerously-skip-permissions"])));
+        assert!(!yolo(agy, &a(&["agy"])));
+        assert_eq!(
             agy.launch_argv(None, &a(&["--mode", "plan"]), Some("hello world")),
             a(&[
                 "agy",
