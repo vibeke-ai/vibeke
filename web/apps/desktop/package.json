@@ -1,6 +1,6 @@
 {
   "name": "@vibeke/desktop",
-  "version": "0.28.1",
+  "version": "0.29.0",
   "private": true,
   "description": "Vibeke for macOS, Linux and Windows: your agents and terminals, end-to-end encrypted.",
   "author": "Vibeke",

@@ -1128,6 +1128,51 @@
       "scope": "pane",
       "pane_scope": "open"
     },
+    "inbox.peek": {
+      "mutating": false,
+      "scope": "full",
+      "pane_scope": "forbidden"
+    },
+    "inbox.post": {
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target"
+    },
+    "inbox.publish": {
+      "mutating": true,
+      "scope": "full",
+      "pane_scope": "forbidden"
+    },
+    "inbox.read": {
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target"
+    },
+    "inbox.release": {
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target"
+    },
+    "inbox.renew": {
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target"
+    },
+    "inbox.reserve": {
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target"
+    },
+    "inbox.share": {
+      "mutating": true,
+      "scope": "full",
+      "pane_scope": "forbidden"
+    },
+    "inbox.status": {
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target"
+    },
     "integration.doctor": {
       "mutating": false,
       "scope": "full",
