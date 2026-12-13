@@ -302,18 +302,17 @@ fn track_after_the_fact() {
             "10000",
         ])
         .output();
-    s.json(&["pane", "run", &other, &format!("$VIBEKE_BIN --json api call task.detail '{{\"task\":\"{task}\"}}' 2>&1 | head -c 300; $VIBEKE_BIN --json api call task.operation.get '{{\"idempotency_key\":\"track-1\"}}' 2>&1 | head -c 300; echo; echo scope-done")]);
-    let _ = s
-        .cmd(&[
-            "pane",
-            "wait-output",
-            &other,
-            "--regex",
-            "(?m)^scope-done$",
-            "--timeout-ms",
-            "10000",
-        ])
-        .output();
+    // A wrapped shell echo can put the marker on its own line. Only the
+    // completed command should print the contiguous marker.
+    s.json(&["pane", "run", &other, &format!("$VIBEKE_BIN --json api call task.detail '{{\"task\":\"{task}\"}}' 2>&1 | head -c 300; $VIBEKE_BIN --json api call task.operation.get '{{\"idempotency_key\":\"track-1\"}}' 2>&1 | head -c 300; echo; echo scope-''done")]);
+    s.json(&[
+        "pane",
+        "wait-output",
+        &other,
+        "scope-done",
+        "--timeout-ms",
+        "10000",
+    ]);
     let txt = s.json(&[
         "pane", "read", &other, "--source", "recent", "--lines", "20",
     ])["text"]
