@@ -275,7 +275,7 @@ pub fn run_state(
         ),
         Execution::Idle if !r.bg_tasks.is_empty() => (
             "⧗".into(),
-            format!("idle · {} bg", r.bg_tasks.len()),
+            format!("{} in background", r.bg_tasks.len()),
             t.accent,
             inferred,
         ),

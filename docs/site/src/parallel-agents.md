@@ -84,7 +84,7 @@ See [agents and interactions](concepts/agents.md).
 
 ## Know when an idle agent still works
 
-An agent can leave a development server or a watcher running after its turn. Vibeke does not show that agent as done. The sidebar shows `⧗` and a label such as `idle · 2 bg`. See [background work](concepts/agents.md).
+An agent can leave a development server or a watcher running after its turn. Vibeke does not show that agent as done. The sidebar shows `⧗` and a label such as `2 in background`. See [background work](concepts/agents.md).
 
 ## Clean up
 

@@ -198,6 +198,82 @@ pub fn replace(server: &Arc<Server>, run: &str, tasks: Vec<BgTask>) {
     });
 }
 
+/// The terminal UI reports a count even when the session file has no command IDs.
+/// Require the hint just above the composer, so a quote in output cannot count.
+/// A hidden composer (e.g. a picker) gives no information about completion.
+fn codex_footer(lines: &[String]) -> Option<usize> {
+    let end = lines.iter().rposition(|l| !l.trim().is_empty())? + 1;
+    let tail = &lines[end.saturating_sub(12)..end];
+    let prompt = tail.iter().rposition(|l| l.trim_start().starts_with('›'))?;
+    let Some(line) = tail[..prompt].iter().rev().find(|l| !l.trim().is_empty()) else {
+        return Some(0);
+    };
+    let line = line.trim();
+    if !line.contains("background terminal") {
+        return Some(0);
+    }
+    let (count, hint) = line.split_once(' ')?;
+    let count = count.parse::<usize>().ok()?;
+    let expected = if count == 1 {
+        "background terminal running"
+    } else {
+        "background terminals running"
+    };
+    let suffix = hint.strip_prefix(expected)?;
+    (count <= 128 && (suffix.is_empty() || suffix.starts_with(" · /ps"))).then_some(count)
+}
+
+fn inferred_terminal(task: &BgTask) -> bool {
+    task.source == StateSource::Screen && task.kind == "shell"
+}
+
+fn missing_terminals(tasks: &[BgTask], count: usize) -> usize {
+    count.saturating_sub(
+        tasks
+            .iter()
+            .filter(|t| t.kind == "shell" && !inferred_terminal(t))
+            .count(),
+    )
+}
+
+pub fn codex_screen(server: &Arc<Server>, run: &AgentRun, lines: &[String]) {
+    let Some(count) = codex_footer(lines) else {
+        return;
+    };
+    if run.bg_tasks.iter().filter(|t| inferred_terminal(t)).count()
+        == missing_terminals(&run.bg_tasks, count)
+    {
+        return;
+    }
+    store(server, &run.id, |r| {
+        let missing = missing_terminals(&r.bg_tasks, count);
+        let mut next: Vec<_> = r
+            .bg_tasks
+            .iter()
+            .filter(|t| !inferred_terminal(t))
+            .cloned()
+            .collect();
+        for i in 0..missing {
+            let id = format!("codex-screen:{i}");
+            next.push(
+                r.bg_tasks
+                    .iter()
+                    .find(|t| t.id == id)
+                    .cloned()
+                    .unwrap_or_else(|| BgTask {
+                        id,
+                        kind: "shell".into(),
+                        label: "Background terminal".into(),
+                        since_ms: now_ms(),
+                        source: StateSource::Screen,
+                        tool_use_id: None,
+                    }),
+            );
+        }
+        Some((next, r.bg_level_ms))
+    });
+}
+
 /// A transcript record says `task` started at `task.since_ms`.
 pub fn started(server: &Arc<Server>, run: &str, task: BgTask) {
     // An end recorded before its start (another source, or out of order) wins.
@@ -224,6 +300,12 @@ pub fn started(server: &Arc<Server>, run: &str, task: BgTask) {
             return None;
         }
         let mut next = r.bg_tasks.clone();
+        // Upgrade a count-only entry when the transcript supplies its identity.
+        if task.kind == "shell"
+            && let Some(i) = next.iter().rposition(inferred_terminal)
+        {
+            next.remove(i);
+        }
         next.push(task);
         Some((next, r.bg_level_ms))
     });
@@ -743,6 +825,28 @@ pub fn start(server: &Arc<Server>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn codex_count_needs_a_footer_and_only_fills_missing_shells() {
+        let parse = |text: &str| codex_footer(&text.lines().map(String::from).collect::<Vec<_>>());
+        let hint = "2 background terminals running · /ps to view · /stop to close";
+        assert_eq!(
+            parse(&format!(
+                "  {hint}\n\n› Ask Codex to do anything\n  ? for shortcuts"
+            )),
+            Some(2)
+        );
+        assert_eq!(parse(&format!("{hint}\nmore output\n›")), Some(0));
+        assert_eq!(parse(&format!("{hint}\n  Choose a model")), None);
+        assert_eq!(parse("999999 background terminals running\n›"), None);
+        let mut tasks = from_claude(&[
+            json!({"id":"1","type":"shell","status":"running"}),
+            json!({"id":"2","type":"subagent","status":"running"}),
+        ]);
+        assert_eq!(missing_terminals(&tasks, 2), 1);
+        tasks[0].source = StateSource::Screen;
+        assert_eq!(missing_terminals(&tasks, 2), 2);
+    }
 
     #[test]
     fn claude_hook_entries_become_running_tasks() {

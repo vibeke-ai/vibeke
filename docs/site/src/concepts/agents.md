@@ -27,7 +27,7 @@ An agent can read its own requests. It cannot answer them.
 
 An agent can leave work running after its turn ends. Examples are a development server, a background shell command, or a watcher. Vibeke then does not show the agent as done.
 
-- The sidebar shows `⧗` and a label such as `idle · 2 bg`.
+- The sidebar shows `⧗` and a label such as `2 in background`.
 - The status bar counts background tasks after `⧗`.
 - The agent details list each task with its kind, its command, and how long it has run.
 - The apps show the tasks next to the agent and in the conversation.
@@ -35,7 +35,7 @@ An agent can leave work running after its turn ends. Examples are a development 
 Vibeke finds background work in these ways:
 
 - **Claude Code** reports its background tasks, including background subagents and monitors.
-- **Codex** records background terminals and sub-agents in its session file. A sub-agent counts from when it starts until it finishes or is closed.
+- **Codex** records background terminals and sub-agents in its session file. Vibeke also reads the terminal count above the Codex prompt. A sub-agent counts from when it starts until it finishes or is closed.
 - **oh-my-pi** async jobs (`task` subagents and background `bash`) and **pi** runs from the `pi-subagents` package are reported by the Vibeke extension.
 - **Other agents:** Vibeke looks for shell commands that the agent started with a tool call and that still run after the turn. Servers that start together with the agent, such as MCP servers, do not count. Shell commands that you start yourself do not count.
 

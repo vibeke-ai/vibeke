@@ -1631,3 +1631,31 @@ fn codex_follow_up_partial_skip_offers_the_pane_instead_of_endless_retries() {
     });
     assert!(!d.join("keys").exists());
 }
+
+#[test]
+fn codex_background_footer_tracks_terminals_without_a_transcript() {
+    let s = Session::new();
+    let script = s.script("fake-codex-bg", r#"#!/bin/sh
+hook() { printf '%s' '{"session_id":"bg-test"}' | "$VIBEKE_BIN" hook codex "$1"; }
+hook SessionStart
+hook UserPromptSubmit
+hook Stop
+for status in '2 background terminals running · /ps to view · /stop to close' '1 background terminal running · /ps to view · /stop to close' ''; do
+  printf '\033[2J\033[H  %s\n\n› Ask Codex to do anything\n  ? for shortcuts\n' "$status"
+  read -r line || exit 0
+done
+"#);
+    let pane = s.pane(Path::new("/tmp"));
+    s.json(&["pane", "run", &pane, &script.to_string_lossy()]);
+    for count in [2, 1, 0] {
+        let run = s.until("Codex background count", 10, || {
+            s.run_of(&pane)
+                .filter(|r| r["bg_tasks"].as_array().is_some_and(|a| a.len() == count))
+        });
+        assert_eq!(run["execution"]["value"], "Idle");
+        if count > 0 {
+            assert_eq!(run["done"], false);
+            s.json(&["pane", "send-keys", &pane, "enter"]);
+        }
+    }
+}

@@ -215,7 +215,7 @@ fn idle_run_with_background_work_is_not_shown_as_done() {
     let r = &m.model.runs[0];
     let (g, label, _, _) = crate::draw::run_state(&app, m, r);
     assert_eq!(g, "⧗");
-    assert_eq!(label, "idle · 2 bg");
+    assert_eq!(label, "2 in background");
     assert_eq!(state_name(&app, m, r), "background");
     assert_eq!(crate::draw::bg_summary(r, 30), "npm run dev, tail");
     app.machines[0].model.runs[0]

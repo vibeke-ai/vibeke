@@ -541,6 +541,7 @@ impl Agents {
         };
         // Codex shows its pending steers only on screen (Send now, `queued.rs`).
         let codex_question_editor = if h.family() == harness::Family::Codex {
+            bg::codex_screen(server, &run, &snap.lines);
             queued::from_codex_screen(server, &run, &snap.lines);
             codex_questions::on_screen(server, &run, &snap.lines.join("\n"))
         } else {
@@ -2862,7 +2863,8 @@ fn run_json(c: &Core, r: &AgentRun) -> Value {
         .find(|(p, _)| p == &r.pane)
         .map(|(_, s)| s)
         .unwrap_or(0);
-    v["done"] = json!(r.execution.value == Execution::Idle && r.done_rev > seen);
+    v["done"] =
+        json!(r.execution.value == Execution::Idle && r.bg_tasks.is_empty() && r.done_rev > seen);
     v
 }
 
