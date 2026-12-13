@@ -150,6 +150,15 @@ Use `--json` to print JSON. Non-terminal output also uses JSON.
 | `limits` | - | `agent.limits` | latest rate-limit observation per harness |
 | `drift` | - | `agent.drift` | disagreement/answer-failure counters per harness version |
 
+## `vibeke inbox`
+
+| Verb | Positionals | Method | Description |
+|---|---|---|---|
+| `read` | - | `inbox.read` | [--pane TARGET] show agents and shared posts |
+| `status` | `<status>` | `inbox.status` | <summary> publish one line about your task |
+| `post` | `<body>` | `inbox.post` | <text> [--reply-to ID] share a note with the inbox |
+| `share` | `<workspace>` `<channel>` | `inbox.share` | <workspace> <channel> \| <workspace> --local (full scope only) |
+
 ## `vibeke mention`
 
 | Verb | Positionals | Method | Description |

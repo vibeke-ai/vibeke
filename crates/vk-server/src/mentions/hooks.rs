@@ -66,6 +66,16 @@ pub fn after_signal(
         "UserPromptSubmit" => prompt_context(server, pane, p),
         _ => None,
     };
+    let hint = if matches!(event, "SessionStart" | "UserPromptSubmit") && own_agent(server, pane, p)
+    {
+        server.with_core(|c| inbox::hint(c, pane, event == "SessionStart"))
+    } else {
+        None
+    };
+    let own = match (own, hint) {
+        (Some(a), Some(b)) => Some(format!("{a}\n{b}")),
+        (a, b) => a.or(b),
+    };
     // Queued messages ride along on the prompt or the tool result (§4.3).
     let queued = match event {
         "PreInvocation" if h.id() == "antigravity" && own_agent(server, pane, p) => {

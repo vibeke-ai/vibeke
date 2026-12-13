@@ -8,7 +8,7 @@
     "proto": 2,
     "min": 1
   },
-  "method_count": 471,
+  "method_count": 475,
   "methods": [
     {
       "name": "adapter.control",
@@ -3147,6 +3147,62 @@
       "spec": "`{pane, mime, data_b64 | path_on_client}` → `{path_on_machine, blob}` — client→remote image transfer (paste/drag)",
       "params": "{pane: Target, mime: string, data_b64?: string, path_on_client?: string}",
       "result": "{path_on_machine: string, blob?: string}"
+    },
+    {
+      "name": "inbox.post",
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target",
+      "gateway": "actor_required",
+      "tables": [
+        "mentions"
+      ],
+      "milestone": null,
+      "spec": null,
+      "params": "{pane?: Target, body: string, reply_to?: string}",
+      "result": "{post: InboxPost}"
+    },
+    {
+      "name": "inbox.read",
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target",
+      "gateway": "actor_required",
+      "tables": [
+        "mentions"
+      ],
+      "milestone": null,
+      "spec": null,
+      "params": "{pane?: Target}",
+      "result": "{channel: string|null, you: string|null, agents: [InboxAgent], unread: int|null, posts: [InboxPost]}"
+    },
+    {
+      "name": "inbox.share",
+      "mutating": true,
+      "scope": "full",
+      "pane_scope": "forbidden",
+      "gateway": "actor_required",
+      "tables": [
+        "mentions"
+      ],
+      "milestone": null,
+      "spec": null,
+      "params": "{workspace: Target, channel?: string, local?: bool}",
+      "result": "{workspace: string, channel: string|null}"
+    },
+    {
+      "name": "inbox.status",
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target",
+      "gateway": "actor_required",
+      "tables": [
+        "mentions"
+      ],
+      "milestone": null,
+      "spec": null,
+      "params": "{pane?: Target, status: string}",
+      "result": "{status: string|null}"
     },
     {
       "name": "integration.doctor",

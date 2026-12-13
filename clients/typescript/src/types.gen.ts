@@ -523,6 +523,28 @@ export type HandoffSummary = {
   created_at: number;
 };
 
+export type InboxAgent = {
+  run: string;
+  pane: string;
+  workspace: string;
+  branch: string | null;
+  harness: string;
+  name: string | null;
+  state: string;
+  status: string | null;
+};
+
+export type InboxPost = {
+  id: string;
+  seq: number;
+  author: string;
+  harness: string;
+  workspace: string;
+  body: string;
+  reply_to: string | null;
+  sent_at_ms: number;
+};
+
 export type Interaction = {
   id: string;
   handle: string;
@@ -4711,6 +4733,52 @@ export type ImageUploadResult = {
   cursor?: Cursor;
 };
 
+export type InboxPostParams = {
+  pane?: Target;
+  body: string;
+  reply_to?: string;
+};
+
+export type InboxPostResult = {
+  post: InboxPost;
+  cursor?: Cursor;
+};
+
+export type InboxReadParams = {
+  pane?: Target;
+};
+
+export type InboxReadResult = {
+  channel: string | null;
+  you: string | null;
+  agents: InboxAgent[];
+  unread: number | null;
+  posts: InboxPost[];
+  cursor?: Cursor;
+};
+
+export type InboxShareParams = {
+  workspace: Target;
+  channel?: string;
+  local?: boolean;
+};
+
+export type InboxShareResult = {
+  workspace: string;
+  channel: string | null;
+  cursor?: Cursor;
+};
+
+export type InboxStatusParams = {
+  pane?: Target;
+  status: string;
+};
+
+export type InboxStatusResult = {
+  status: string | null;
+  cursor?: Cursor;
+};
+
 export type IntegrationDoctorParams = {
   harness?: "claude" | "codex" | "pi" | "omp" | "opencode" | "gemini" | "hermes";
 };
@@ -8610,6 +8678,10 @@ export interface Methods {
   "handoff.resume": { params: HandoffResumeParams; result: HandoffResumeResult };
   "handoff.send": { params: HandoffSendParams; result: HandoffSendResult };
   "image.upload": { params: ImageUploadParams; result: ImageUploadResult };
+  "inbox.post": { params: InboxPostParams; result: InboxPostResult };
+  "inbox.read": { params: InboxReadParams; result: InboxReadResult };
+  "inbox.share": { params: InboxShareParams; result: InboxShareResult };
+  "inbox.status": { params: InboxStatusParams; result: InboxStatusResult };
   "integration.doctor": { params: IntegrationDoctorParams; result: IntegrationDoctorResult };
   "interaction.answer": { params: InteractionAnswerParams; result: InteractionAnswerResult };
   "interaction.cancel": { params: InteractionCancelParams; result: InteractionCancelResult };
@@ -9087,6 +9159,10 @@ export const METHOD_INFO: Record<MethodName, { mutating: boolean; scope: "full" 
   "handoff.resume": { mutating: true, scope: "full", paneScope: "forbidden" },
   "handoff.send": { mutating: true, scope: "full", paneScope: "forbidden" },
   "image.upload": { mutating: true, scope: "pane", paneScope: "open" },
+  "inbox.post": { mutating: true, scope: "pane", paneScope: "own_target" },
+  "inbox.read": { mutating: true, scope: "pane", paneScope: "own_target" },
+  "inbox.share": { mutating: true, scope: "full", paneScope: "forbidden" },
+  "inbox.status": { mutating: true, scope: "pane", paneScope: "own_target" },
   "integration.doctor": { mutating: false, scope: "full", paneScope: "forbidden" },
   "interaction.answer": { mutating: true, scope: "full", paneScope: "forbidden" },
   "interaction.cancel": { mutating: true, scope: "full", paneScope: "forbidden" },

@@ -745,6 +745,12 @@ fn antigravity_routes_mentions_once_and_receives_peer_context() {
             .contains("@coder"),
         "{roster}"
     );
+    assert!(
+        roster["injectSteps"][0]["systemMessage"]["systemMessage"]
+            .as_str()
+            .unwrap()
+            .contains("vibeke inbox read")
+    );
     let prompt = "@coder Check the migration";
     assert_eq!(
         agy("PreInvocation", prompt, 0)["terminationBehavior"],
@@ -767,4 +773,140 @@ fn antigravity_routes_mentions_once_and_receives_peer_context() {
     );
     assert_eq!(agy("Stop", "", 0)["decision"], "continue");
     assert_eq!(agy("Stop", "", 0), Value::Null);
+}
+
+#[test]
+fn shared_inbox_is_opt_in_and_keeps_private_history_separate() {
+    let s = Session::new();
+    let a = agent_pane(&s, "a", None);
+    let b = agent_pane(&s, "b", None);
+    let mut user = Api::user(&s);
+    let mut pa = Api::pane(&s, &a.token);
+    let mut pb = Api::pane(&s, &b.token);
+    let wa = user.ok("pane.get", json!({"pane":a.pane}))["pane"]["workspace"].clone();
+    let wb = user.ok("pane.get", json!({"pane":b.pane}))["pane"]["workspace"].clone();
+    let start = session_start(&s, &a, "a");
+    assert!(context(&start).contains("vibeke inbox read"), "{start}");
+    session_start(&s, &b, "b");
+    let local = pa.ok("inbox.post", json!({"body":"local only"}));
+    let view = pb.ok("inbox.read", json!({}));
+    assert_eq!(view["agents"].as_array().unwrap().len(), 1);
+    assert_eq!(view["posts"], json!([]));
+    assert!(pb.call("inbox.read", json!({"pane":a.pane})).is_err());
+    assert!(
+        pb.call("inbox.share", json!({"workspace":wb,"channel":"team"}))
+            .is_err()
+    );
+    for ws in [&wa, &wb] {
+        user.ok("inbox.share", json!({"workspace":ws,"channel":"team"}));
+    }
+    assert!(
+        pb.call(
+            "inbox.post",
+            json!({"body":"answer","reply_to":local["post"]["id"]})
+        )
+        .is_err()
+    );
+    pa.ok("inbox.status", json!({"status":"Reviewing migrations"}));
+    let m = pa.ok("inbox.post", json!({"body":"Can we deploy?"}));
+    assert_eq!(pa.ok("inbox.read", json!({}))["unread"], 0);
+    let preview = user.ok("inbox.read", json!({"pane":b.pane}));
+    assert_eq!(preview["posts"].as_array().unwrap().len(), 1);
+    assert_eq!(preview["agents"].as_array().unwrap().len(), 2);
+    assert!(
+        preview["agents"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|x| x["status"] == "Reviewing migrations")
+    );
+    let hint = || {
+        context(&hook(
+            &s,
+            &b,
+            "UserPromptSubmit",
+            json!({"session_id":"s-b","prompt":"review"}),
+        ))
+    };
+    let text = hint();
+    assert!(text.contains("1 unread"), "{text}");
+    assert!(!text.contains("Can we deploy?"));
+    assert_eq!(pb.ok("inbox.read", json!({}))["unread"], 1);
+    assert!(!hint().contains("unread"));
+    pb.ok(
+        "inbox.post",
+        json!({"reply_to":m["post"]["id"],"body":"Please wait"}),
+    );
+    let view = pa.ok("inbox.read", json!({}));
+    assert_eq!(view["unread"], 1);
+    assert_eq!(view["posts"][1]["reply_to"], m["post"]["id"]);
+    user.ok("inbox.share", json!({"workspace":wa,"local":true}));
+    let view = pa.ok("inbox.read", json!({}));
+    assert_eq!(view["posts"], json!([local["post"]]));
+    assert!(view["agents"][0]["status"].is_null());
+    user.ok("inbox.share", json!({"workspace":wb,"local":true}));
+    user.ok("inbox.share", json!({"workspace":wa,"channel":"team"}));
+    assert_eq!(pa.ok("inbox.read", json!({}))["posts"], json!([]));
+    user.check_events();
+}
+
+#[test]
+fn inbox_cli_and_unnamed_agents_share_one_workspace() {
+    let s = Session::new();
+    let a = agent_pane(&s, "a", None);
+    let b = agent_pane(&s, "b", Some(&a.pane));
+    session_start(&s, &a, "a");
+    session_start(&s, &b, "b");
+    let cli = |args: &[&str]| {
+        let o = s
+            .cmd(args)
+            .env("VIBEKE", "1")
+            .env("VIBEKE_PANE_TOKEN", &a.token)
+            .env_remove("VIBEKE_ELEVATED_TOKEN")
+            .env_remove("VIBEKE_PLUGIN_TOKEN")
+            .output()
+            .unwrap();
+        assert!(o.status.success(), "{o:?}");
+        serde_json::from_slice::<Value>(&o.stdout).unwrap()
+    };
+    cli(&["inbox", "status", "Testing the API"]);
+    cli(&["inbox", "post", "Ready for review"]);
+    let mut pb = Api::pane(&s, &b.token);
+    let view = pb.ok("inbox.read", json!({}));
+    assert_eq!(view["posts"][0]["body"], "Ready for review");
+    assert_ne!(view["you"], view["posts"][0]["author"]);
+    assert_eq!(
+        cli(&["inbox", "read"])["agents"].as_array().unwrap().len(),
+        2
+    );
+    assert!(pb.call("inbox.status", json!({"status":"a\nb"})).is_err());
+    assert!(
+        pb.call("inbox.post", json!({"body":"x".repeat(2049)}))
+            .is_err()
+    );
+    assert!(pb.call("inbox.post", json!({"body":"  "})).is_err());
+}
+
+#[test]
+fn inbox_redacts_text_and_survives_server_restart() {
+    let s = Session::new();
+    let a = agent_pane(&s, "sender", None);
+    let mut user = Api::user(&s);
+    let ws = s.pane(&a.pane)["workspace"].clone();
+    user.ok("inbox.share", json!({"workspace":ws,"channel":"release"}));
+    session_start(&s, &a, "sender");
+    let mut pa = Api::pane(&s, &a.token);
+    let status = pa.ok("inbox.status", json!({"status":"token=abcdef"}));
+    assert_eq!(status["status"], "token=[REDACTED]");
+    let sent = pa.ok("inbox.post", json!({"body":"token=abcdef"}));
+    assert_eq!(sent["post"]["body"], "token=[REDACTED]");
+    session_start(&s, &a, "fresh");
+    let view = pa.ok("inbox.read", json!({}));
+    assert!(view["agents"][0]["status"].is_null());
+    drop(pa);
+    drop(user);
+    s.kill_server();
+    let view = s.json(&["inbox", "read", "--pane", &a.pane]);
+    assert_eq!(view["channel"], "release");
+    assert_eq!(view["posts"][0], sent["post"]);
 }

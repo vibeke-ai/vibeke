@@ -212,6 +212,7 @@ impl Core {
     /// Persist then apply. Returns the committed events.
     pub fn commit(&mut self, mut tx: Tx) -> Result<Vec<Event>> {
         self.drop_stale_mentions(&mut tx);
+        crate::mentions::inbox::cleanup(self, &mut tx)?;
         if tx.counters {
             tx.m.kv(
                 "server",

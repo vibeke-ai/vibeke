@@ -686,6 +686,18 @@ class Api:
     async def image_upload(self, params: "t.ImageUploadParams") -> "t.ImageUploadResult":
         return await self.call("image.upload", params)  # type: ignore[arg-type, return-value]
 
+    async def inbox_post(self, params: "t.InboxPostParams") -> "t.InboxPostResult":
+        return await self.call("inbox.post", params)  # type: ignore[arg-type, return-value]
+
+    async def inbox_read(self, params: "Optional[t.InboxReadParams]" = None) -> "t.InboxReadResult":
+        return await self.call("inbox.read", params or {})  # type: ignore[arg-type, return-value]
+
+    async def inbox_share(self, params: "t.InboxShareParams") -> "t.InboxShareResult":
+        return await self.call("inbox.share", params)  # type: ignore[arg-type, return-value]
+
+    async def inbox_status(self, params: "t.InboxStatusParams") -> "t.InboxStatusResult":
+        return await self.call("inbox.status", params)  # type: ignore[arg-type, return-value]
+
     async def integration_doctor(self, params: "Optional[t.IntegrationDoctorParams]" = None) -> "t.IntegrationDoctorResult":
         return await self.call("integration.doctor", params or {})  # type: ignore[arg-type, return-value]
 

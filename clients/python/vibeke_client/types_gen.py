@@ -558,6 +558,28 @@ HandoffSummary = TypedDict("HandoffSummary", {
     "created_at": int,
 })
 
+InboxAgent = TypedDict("InboxAgent", {
+    "run": str,
+    "pane": str,
+    "workspace": str,
+    "branch": Optional[str],
+    "harness": str,
+    "name": Optional[str],
+    "state": str,
+    "status": Optional[str],
+})
+
+InboxPost = TypedDict("InboxPost", {
+    "id": str,
+    "seq": int,
+    "author": str,
+    "harness": str,
+    "workspace": str,
+    "body": str,
+    "reply_to": Optional[str],
+    "sent_at_ms": int,
+})
+
 Interaction = TypedDict("Interaction", {
     "id": str,
     "handle": str,
@@ -5082,6 +5104,52 @@ ImageUploadResult = TypedDict("ImageUploadResult", {
     "cursor": NotRequired["Cursor"],
 })
 
+InboxPostParams = TypedDict("InboxPostParams", {
+    "pane": NotRequired["Target"],
+    "body": str,
+    "reply_to": NotRequired[str],
+})
+
+InboxPostResult = TypedDict("InboxPostResult", {
+    "post": "InboxPost",
+    "cursor": NotRequired["Cursor"],
+})
+
+InboxReadParams = TypedDict("InboxReadParams", {
+    "pane": NotRequired["Target"],
+})
+
+InboxReadResult = TypedDict("InboxReadResult", {
+    "channel": Optional[str],
+    "you": Optional[str],
+    "agents": List["InboxAgent"],
+    "unread": Optional[int],
+    "posts": List["InboxPost"],
+    "cursor": NotRequired["Cursor"],
+})
+
+InboxShareParams = TypedDict("InboxShareParams", {
+    "workspace": "Target",
+    "channel": NotRequired[str],
+    "local": NotRequired[bool],
+})
+
+InboxShareResult = TypedDict("InboxShareResult", {
+    "workspace": str,
+    "channel": Optional[str],
+    "cursor": NotRequired["Cursor"],
+})
+
+InboxStatusParams = TypedDict("InboxStatusParams", {
+    "pane": NotRequired["Target"],
+    "status": str,
+})
+
+InboxStatusResult = TypedDict("InboxStatusResult", {
+    "status": Optional[str],
+    "cursor": NotRequired["Cursor"],
+})
+
 IntegrationDoctorParams = TypedDict("IntegrationDoctorParams", {
     "harness": NotRequired[Literal["claude", "codex", "pi", "omp", "opencode", "gemini", "hermes"]],
 })
@@ -9271,6 +9339,10 @@ METHODS: Dict[str, Dict[str, Any]] = {
     "handoff.resume": {"mutating": True, "scope": "full", "pane_scope": "forbidden"},
     "handoff.send": {"mutating": True, "scope": "full", "pane_scope": "forbidden"},
     "image.upload": {"mutating": True, "scope": "pane", "pane_scope": "open"},
+    "inbox.post": {"mutating": True, "scope": "pane", "pane_scope": "own_target"},
+    "inbox.read": {"mutating": True, "scope": "pane", "pane_scope": "own_target"},
+    "inbox.share": {"mutating": True, "scope": "full", "pane_scope": "forbidden"},
+    "inbox.status": {"mutating": True, "scope": "pane", "pane_scope": "own_target"},
     "integration.doctor": {"mutating": False, "scope": "full", "pane_scope": "forbidden"},
     "interaction.answer": {"mutating": True, "scope": "full", "pane_scope": "forbidden"},
     "interaction.cancel": {"mutating": True, "scope": "full", "pane_scope": "forbidden"},

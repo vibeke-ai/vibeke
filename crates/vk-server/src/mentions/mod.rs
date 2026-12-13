@@ -13,6 +13,7 @@
 
 pub mod delivery;
 pub mod hooks;
+pub(crate) mod inbox;
 pub mod input_box;
 pub mod names;
 pub mod restore;
@@ -38,6 +39,10 @@ pub const K_MESSAGE: &str = "mention_message";
 pub const K_DELIVERY: &str = "mention_delivery";
 
 pub const METHODS: &[(&str, bool)] = &[
+    ("inbox.read", true),
+    ("inbox.post", true),
+    ("inbox.status", true),
+    ("inbox.share", true),
     ("mention.list", false),
     ("mention.suggest", false),
     ("mention.set", true),
@@ -54,11 +59,14 @@ pub const METHODS: &[(&str, bool)] = &[
 ];
 
 /// Retrying a held delivery is the person's decision (§4.6).
-pub const PANE_FORBIDDEN: &[&str] = &["message.retry"];
+pub const PANE_FORBIDDEN: &[&str] = &["message.retry", "inbox.share"];
 
 /// Methods a pane-scoped caller may use on its own pane only (`api::pane_scope_of`): an agent
 /// changes its own existing name and reads only its own messages (§2.3).
 pub const OWN_PANE: &[&str] = &[
+    "inbox.read",
+    "inbox.post",
+    "inbox.status",
     "mention.set",
     "mention.clear",
     "message.list",
@@ -497,6 +505,9 @@ fn record(tx: &mut Tx, m: &Message, recs: &[DeliveryRec]) {
 }
 
 pub async fn api(server: &Arc<Server>, ctx: &Ctx, method: &str, p: &Value) -> Option<R> {
+    if method.starts_with("inbox.") && METHODS.iter().any(|(name, _)| *name == method) {
+        return Some(inbox::api(server, ctx, method, p));
+    }
     if !(method.starts_with("mention.") || method.starts_with("message.")) {
         return None;
     }
@@ -918,6 +929,8 @@ pub(crate) fn reset_for_retry(r: &mut DeliveryRec, now: i64) {
 
 /// Shapes for the API schema registry (`api_schema`).
 pub const DEFS: &str = r##"
+InboxPost = {id: string, seq: int, author: string, harness: string, workspace: string, body: string, reply_to: string|null, sent_at_ms: int}
+InboxAgent = {run: string, pane: string, workspace: string, branch: string|null, harness: string, name: string|null, state: string, status: string|null}
 MentionName = {name: string, workspace: string, pane: string, kind: agent|terminal, delivery: bool, created_at_ms: int}
 MentionEntry = {name: string, workspace: string, pane: string, kind: agent|terminal, delivery: bool, created_at_ms: int, pane_handle: string|null, label: string, harness: string|null, state: idle|busy|needs_input|exited|shell}
 MentionAuthor = {kind: human|agent, pane: string|null, name?: string|null}
@@ -927,6 +940,12 @@ MentionThreadItem = {message: MentionMessage, deliveries: [MentionDelivery]}
 "##;
 
 pub const SHAPES: &str = r##"
+# Read the shared inbox. Pane callers mark posts read for their current run.
+inbox.read :: {pane?: Target} => {channel: string|null, you: string|null, agents: [InboxAgent], unread: int|null, posts: [InboxPost]}
+inbox.post :: {pane?: Target, body: string, reply_to?: string} => {post: InboxPost}
+inbox.status :: {pane?: Target, status: string} => {status: string|null}
+# Full scope only. Join a channel or return to the local workspace inbox.
+inbox.share :: {workspace: Target, channel?: string, local?: bool} => {workspace: string, channel: string|null}
 # --- mentions (spec 19): pane names and messages between the panes of a workspace ---
 # the named panes of a workspace (default: the caller's workspace, else all); `unnamed: true` adds the other panes with a suggested name
 mention.list :: {workspace?: Target, unnamed?: bool = false} => {mentions: [MentionEntry], unnamed?: [{pane: string, pane_handle: string, workspace: string, suggested: string, label: string, harness: string|null, state: idle|busy|needs_input|exited|shell}]}

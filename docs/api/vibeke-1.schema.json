@@ -2424,6 +2424,112 @@
         "created_at"
       ]
     },
+    "InboxAgent": {
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string"
+        },
+        "pane": {
+          "type": "string"
+        },
+        "workspace": {
+          "type": "string"
+        },
+        "branch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "harness": {
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "run",
+        "pane",
+        "workspace",
+        "branch",
+        "harness",
+        "name",
+        "state",
+        "status"
+      ]
+    },
+    "InboxPost": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "author": {
+          "type": "string"
+        },
+        "harness": {
+          "type": "string"
+        },
+        "workspace": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "reply_to": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sent_at_ms": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "seq",
+        "author",
+        "harness",
+        "workspace",
+        "body",
+        "reply_to",
+        "sent_at_ms"
+      ]
+    },
     "Interaction": {
       "type": "object",
       "properties": {
@@ -19517,6 +19623,199 @@
         },
         "required": [
           "path_on_machine"
+        ]
+      }
+    },
+    "inbox.post": {
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target",
+      "params": {
+        "type": "object",
+        "properties": {
+          "pane": {
+            "$ref": "#/$defs/Target"
+          },
+          "body": {
+            "type": "string"
+          },
+          "reply_to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "$ref": "#/$defs/InboxPost"
+          },
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          }
+        },
+        "required": [
+          "post"
+        ]
+      }
+    },
+    "inbox.read": {
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target",
+      "params": {
+        "type": "object",
+        "properties": {
+          "pane": {
+            "$ref": "#/$defs/Target"
+          }
+        }
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "you": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/InboxAgent"
+            }
+          },
+          "unread": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/InboxPost"
+            }
+          },
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          }
+        },
+        "required": [
+          "channel",
+          "you",
+          "agents",
+          "unread",
+          "posts"
+        ]
+      }
+    },
+    "inbox.share": {
+      "mutating": true,
+      "scope": "full",
+      "pane_scope": "forbidden",
+      "params": {
+        "type": "object",
+        "properties": {
+          "workspace": {
+            "$ref": "#/$defs/Target"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "local": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "workspace"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "workspace": {
+            "type": "string"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          }
+        },
+        "required": [
+          "workspace",
+          "channel"
+        ]
+      }
+    },
+    "inbox.status": {
+      "mutating": true,
+      "scope": "pane",
+      "pane_scope": "own_target",
+      "params": {
+        "type": "object",
+        "properties": {
+          "pane": {
+            "$ref": "#/$defs/Target"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cursor": {
+            "$ref": "#/$defs/Cursor"
+          }
+        },
+        "required": [
+          "status"
         ]
       }
     },
