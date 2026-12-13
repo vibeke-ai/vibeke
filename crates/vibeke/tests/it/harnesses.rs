@@ -1344,16 +1344,16 @@ fn codex_follow_up_questions_are_answered_while_the_turn_keeps_working() {
         });
     };
     delivered(free);
-    let screen = s
-        .api("pane.read", json!({"pane":pane, "source":"visible"}))
-        .unwrap();
-    assert!(
+    // The transcript can confirm delivery before the editor restores the main prompt.
+    s.until("Codex to return to the main prompt", 10, || {
+        let screen = s
+            .api("pane.read", json!({"pane":pane, "source":"visible"}))
+            .ok()?;
         screen["text"]
-            .as_str()
-            .unwrap_or_default()
-            .contains("⇧← to answer"),
-        "Vibeke must return to the main prompt: {screen}"
-    );
+            .as_str()?
+            .contains("⇧← to answer")
+            .then_some(())
+    });
     let choice = questions
         .iter()
         .find(|q| q["title"] == "Which environment?")

@@ -53,20 +53,8 @@ pub const BUILTIN: &[(&str, &str)] = &[
 /// Screen-only built-ins for the other supported CLIs (04 §6.7): best-effort
 /// manifests without a validated range or recordings.
 pub const SCREEN_ONLY: &[&str] = &[
-    "cursor",
-    "copilot",
-    "devin",
-    "droid",
-    "kimi",
-    "qoder",
-    "mastra",
-    "grok",
-    "amp",
-    "aider",
-    "letta",
-    "muse",
-    "kilo",
-    "qwen",
+    "cursor", "copilot", "devin", "droid", "kimi", "qoder", "mastra", "grok", "amp", "aider",
+    "letta", "muse", "kilo", "qwen",
 ];
 
 /// Example user manifests from spec 04 §5.3 (not loaded by default; used by tests and docs).
