@@ -1,0 +1,17 @@
+───────────────────────────────────────
+> Reply with exactly: hello. Do not use
+  tools.
+
+  hello
+
+───────────────────────────────────────
+> Reply exactly with this text:
+  generating, esc to cancel. Do not use
+  tools.
+
+  generating, esc to cancel
+
+──────────────────────────────────────────
+>
+──────────────────────────────────────────
+? for shortcuts

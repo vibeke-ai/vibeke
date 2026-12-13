@@ -4,11 +4,23 @@ Use this page to track an agent that has no dedicated integration. You can rely 
 
 For the agents with an integration, see [Claude Code](claude-code.md), [Codex CLI](codex.md), [pi and oh-my-pi](pi.md), [OpenCode](opencode.md) and [Hermes Agent](hermes.md).
 
+## Antigravity CLI
+
+Run this command on the host to install the hooks and the Vibeke skill.
+
+```sh
+vibeke integration install antigravity
+```
+
+Start a new `agy` session in a Vibeke pane. Send your first prompt. Open Chat on your phone or desktop to read the conversation. The hooks tell Vibeke which transcript belongs to the pane.
+
+Vibeke adds a group named `vibeke` to `~/.gemini/config/hooks.json`. It writes the skill to `~/.gemini/antigravity-cli/skills/vibeke/SKILL.md`. To remove both, run `vibeke integration uninstall antigravity`.
+
 ## Terminal detection
 
 Vibeke ships a manifest for these agents without an integration:
 
-Aider, Amp, Antigravity, Cursor Agent, Devin CLI, Factory Droid, GitHub Copilot CLI, Grok CLI, Kilo Code CLI, Kimi CLI, Letta Code, Mastra Code, Muse, Qoder CLI and Qwen Code.
+Aider, Amp, Cursor Agent, Devin CLI, Factory Droid, GitHub Copilot CLI, Grok CLI, Kilo Code CLI, Kimi CLI, Letta Code, Mastra Code, Muse, Qoder CLI and Qwen Code.
 
 Run the agent in a pane. Vibeke finds the process, reads the screen and shows a state in the sidebar. Where the manifest has a rule for the approval prompt, Vibeke also shows the prompt in the inbox and answers it with keystrokes.
 

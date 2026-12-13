@@ -1,0 +1,12 @@
+
+  generating, esc
+  to cancel
+
+───────────────────
+> Reply only with
+  hello.
+⣻  Generating...
+──────────────────────
+>
+──────────────────────
+esc to cancel

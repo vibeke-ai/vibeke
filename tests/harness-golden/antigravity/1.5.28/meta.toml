@@ -1,0 +1,7 @@
+# Terminal captures from agy 1.5.28 at widths of 22, 42, and 100 columns.
+# The account name and workspace path were replaced. The draft and trust
+# captures show the input before submission and the first-run dialog.
+synthetic = false
+harness = "antigravity"
+recorded_version = "1.5.28"
+source = "live Antigravity CLI in a tmux PTY"

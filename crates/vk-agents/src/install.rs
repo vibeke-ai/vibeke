@@ -49,6 +49,7 @@ pub enum Harness {
     /// Gemini CLI: hooks merged into `<gemini>/settings.json`. Like Codex, Vibeke entries are
     /// recognised by their command (no marker key: the settings schema is unverified).
     Gemini,
+    Antigravity,
     /// Hermes Agent: a managed plugin directory (`<hermes>/plugins/vibeke/`) enabled in
     /// `<hermes>/config.yaml`, see [`HERMES_PLUGIN`].
     Hermes,
@@ -63,21 +64,26 @@ impl Harness {
             Harness::Omp => "omp",
             Harness::OpenCode => "opencode",
             Harness::Gemini => "gemini",
+            Harness::Antigravity => "antigravity",
             Harness::Hermes => "hermes",
         }
     }
 
     pub fn from_id(id: &str) -> Option<Harness> {
+        if id == "agy" {
+            return Some(Harness::Antigravity);
+        }
         Harness::ALL.into_iter().find(|h| h.id() == id)
     }
 
-    pub const ALL: [Harness; 7] = [
+    pub const ALL: [Harness; 8] = [
         Harness::Claude,
         Harness::Codex,
         Harness::Pi,
         Harness::Omp,
         Harness::OpenCode,
         Harness::Gemini,
+        Harness::Antigravity,
         Harness::Hermes,
     ];
 
@@ -190,6 +196,7 @@ impl Dirs {
             Harness::Omp => self.omp.join("agent/extensions/vibeke.js"),
             // OpenCode 1.x reads both `plugins/` (documented) and the older `plugin/`.
             Harness::OpenCode => self.opencode.join("plugins/vibeke.ts"),
+            Harness::Antigravity => self.gemini.join("config/hooks.json"),
             Harness::Gemini => self.gemini.join("settings.json"),
             Harness::Hermes => self.hermes.join("plugins/vibeke/__init__.py"),
         }
@@ -268,11 +275,18 @@ const GEMINI_EVENTS: &[EventSpec] = &[
     ev("SessionEnd", None, None),
 ];
 
+const ANTIGRAVITY_EVENTS: &[EventSpec] = &[
+    ev("SessionStart", None, None),
+    ev("PreInvocation", None, None),
+    ev("Stop", None, None),
+];
+
 fn events(h: Harness) -> &'static [EventSpec] {
     match h {
         Harness::Claude => CLAUDE_EVENTS,
         Harness::Codex => CODEX_EVENTS,
         Harness::Gemini => GEMINI_EVENTS,
+        Harness::Antigravity => ANTIGRAVITY_EVENTS,
         Harness::Pi | Harness::Omp | Harness::OpenCode | Harness::Hermes => &[],
     }
 }
@@ -375,6 +389,9 @@ fn desired_group(h: Harness, bin: &Path, spec: &EventSpec) -> Value {
     if let Some(t) = spec.timeout {
         hook.insert("timeout".into(), json!(t));
     }
+    if h == Harness::Antigravity {
+        return Value::Object(hook);
+    }
     let mut g = Map::new();
     if let Some(m) = spec.matcher {
         g.insert("matcher".into(), json!(m));
@@ -410,6 +427,9 @@ fn claude_marked(group: &Value) -> bool {
 fn is_ours_group(h: Harness, group: &Value) -> bool {
     match h {
         Harness::Claude => claude_marked(group),
+        Harness::Antigravity => group["command"]
+            .as_str()
+            .is_some_and(|cmd| is_ours_command(h, cmd)),
         Harness::Codex | Harness::Gemini => {
             let mut it = hook_commands(group).peekable();
             it.peek().is_some() && it.all(|c| is_ours_command(h, c))
@@ -693,19 +713,32 @@ pub(crate) fn resolve_symlink(p: &Path) -> PathBuf {
     }
 }
 
-fn hooks_obj<'a>(root: &'a mut Value, path: &Path) -> Result<&'a mut Map<String, Value>> {
-    let obj = root.as_object_mut().expect("checked object");
-    if !obj.contains_key("hooks") {
-        obj.insert("hooks".into(), Value::Object(Map::new()));
+// Antigravity groups handlers by integration name at the top level.
+fn hook_key(h: Harness) -> &'static str {
+    if h == Harness::Antigravity {
+        "vibeke"
+    } else {
+        "hooks"
     }
-    obj.get_mut("hooks")
+}
+
+fn hooks_obj<'a>(
+    h: Harness,
+    root: &'a mut Value,
+    path: &Path,
+) -> Result<&'a mut Map<String, Value>> {
+    let obj = root.as_object_mut().expect("checked object");
+    if !obj.contains_key(hook_key(h)) {
+        obj.insert(hook_key(h).into(), Value::Object(Map::new()));
+    }
+    obj.get_mut(hook_key(h))
         .and_then(Value::as_object_mut)
         .ok_or_else(|| anyhow!("{}: \"hooks\" is not an object", path.display()))
 }
 
 fn install_into(h: Harness, root: &mut Value, bin: &Path, path: &Path) -> Result<bool> {
     let before = root.clone();
-    let hooks = hooks_obj(root, path)?;
+    let hooks = hooks_obj(h, root, path)?;
     // Stale managed entries on events we no longer install.
     let stale: Vec<String> = hooks
         .keys()
@@ -778,7 +811,7 @@ fn remove_ours_from_event(
 
 fn uninstall_from(h: Harness, root: &mut Value, path: &Path) -> Result<bool> {
     let obj = root.as_object_mut().expect("checked object");
-    let Some(hooks) = obj.get_mut("hooks").and_then(Value::as_object_mut) else {
+    let Some(hooks) = obj.get_mut(hook_key(h)).and_then(Value::as_object_mut) else {
         return Ok(false);
     };
     let keys: Vec<String> = hooks.keys().cloned().collect();
@@ -787,7 +820,7 @@ fn uninstall_from(h: Harness, root: &mut Value, path: &Path) -> Result<bool> {
         any |= remove_ours_from_event(h, hooks, &k, path)?;
     }
     if any && hooks.is_empty() {
-        obj.shift_remove("hooks");
+        obj.shift_remove(hook_key(h));
     }
     Ok(any)
 }
@@ -1102,7 +1135,7 @@ pub fn hook_status(h: Harness, dirs: &Dirs) -> Status {
     };
     let trust_table =
         (h == Harness::Codex).then(|| read_trust_table(&dirs.codex.join("config.toml")));
-    let hooks = root.get("hooks").and_then(Value::as_object);
+    let hooks = root.get(hook_key(h)).and_then(Value::as_object);
     for spec in events(h) {
         let groups = hooks
             .and_then(|m| m.get(spec.name))
@@ -1111,17 +1144,22 @@ pub fn hook_status(h: Harness, dirs: &Dirs) -> Status {
             .unwrap_or(&[]);
         let mut found = false;
         for (gi, g) in groups.iter().enumerate() {
-            let hs = g
-                .get("hooks")
-                .and_then(Value::as_array)
-                .map(Vec::as_slice)
-                .unwrap_or(&[]);
+            let hs = if h == Harness::Antigravity {
+                std::slice::from_ref(g)
+            } else {
+                g.get("hooks")
+                    .and_then(Value::as_array)
+                    .map(Vec::as_slice)
+                    .unwrap_or(&[])
+            };
             let group_ours = h == Harness::Claude && claude_marked(g);
             for (ji, hook) in hs.iter().enumerate() {
                 let cmd = hook.get("command").and_then(Value::as_str).unwrap_or("");
                 let ours = match h {
                     Harness::Claude => group_ours,
-                    Harness::Codex | Harness::Gemini => is_ours_command(h, cmd),
+                    Harness::Codex | Harness::Gemini | Harness::Antigravity => {
+                        is_ours_command(h, cmd)
+                    }
                     Harness::Pi | Harness::Omp | Harness::OpenCode | Harness::Hermes => false,
                 };
                 if ours {
@@ -1143,7 +1181,7 @@ pub fn hook_status(h: Harness, dirs: &Dirs) -> Status {
                 }
             }
         }
-        if !found {
+        if !found || (h == Harness::Antigravity && root["vibeke"]["enabled"] == false) {
             st.missing_events.push(spec.name.to_string());
         }
     }
@@ -2865,6 +2903,30 @@ mod tests {
         fs::write(&path, text).unwrap();
         assert!(apply(&p).is_err());
         assert!(path.exists());
+    }
+
+    #[test]
+    fn antigravity_install_round_trip() {
+        let t = tempfile::tempdir().unwrap();
+        let d = dirs(&t);
+        let h = Harness::from_id("agy").unwrap();
+        let path = d.gemini.join("config/hooks.json");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let user = json!({"other":{"Stop":[{"command":"keep"}]},"vibeke":{"Stop":[{"command":"also-keep"}]}});
+        fs::write(&path, user.to_string()).unwrap();
+        install(h, &d);
+        let v = json_of(&path);
+        assert_eq!(
+            v["vibeke"]["Stop"][1]["command"],
+            format!("{BIN} hook antigravity Stop")
+        );
+        assert_eq!(status(h, &d).state, InstallState::Installed);
+        let skill = d.gemini.join("antigravity-cli/skills/vibeke/SKILL.md");
+        assert!(skill.is_file());
+        assert!(!plan_install(h, &d, Path::new(BIN)).unwrap().changed());
+        apply(&plan_uninstall(h, &d).unwrap()).unwrap();
+        assert_eq!(json_of(&path), user);
+        assert!(!skill.exists());
     }
 
     #[test]

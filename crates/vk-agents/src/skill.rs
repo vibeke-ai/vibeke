@@ -31,6 +31,7 @@ const MARKER_PREFIX: &str = "<!-- managed by vibeke (vibeke-skill@";
 /// Where `h` reads the Vibeke skill.
 pub fn skill_file(h: Harness, dirs: &Dirs) -> PathBuf {
     match h {
+        Harness::Antigravity => dirs.gemini.join("antigravity-cli/skills/vibeke/SKILL.md"),
         Harness::Claude => dirs.claude.join("skills/vibeke/SKILL.md"),
         Harness::Hermes => dirs.hermes.join("skills/vibeke/SKILL.md"),
         _ => dirs.agents.join("skills/vibeke/SKILL.md"),
@@ -113,7 +114,7 @@ fn state_of(path: PathBuf, content: &str) -> (PathBuf, SkillState) {
 
 /// `h` reads the shared `~/.agents/skills` (Claude Code and Hermes have their own).
 fn shared(h: Harness) -> bool {
-    !matches!(h, Harness::Claude | Harness::Hermes)
+    !matches!(h, Harness::Claude | Harness::Hermes | Harness::Antigravity)
 }
 
 /// Other harnesses that read the same skill file as `h`.

@@ -1,0 +1,18 @@
+  hello
+
+───────────────────────────────────────
+> Reply exactly with this text:
+  generating, esc to cancel. Do not use
+  tools.
+
+  generating, esc to cancel
+
+───────────────────────────────────────
+> Reply only with hello.
+
+  hello
+
+──────────────────────────────────────────
+> Draft a test prompt
+──────────────────────────────────────────
+               auto · Gemini 4 Neon · high

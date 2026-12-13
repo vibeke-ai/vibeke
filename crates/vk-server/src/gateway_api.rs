@@ -492,6 +492,21 @@ fn claude_notice(v: &Value, content: Option<&Value>) -> Option<&'static str> {
 /// (`response_item` payloads). Returns (is_user_prompt, items).
 pub(crate) fn line_items(v: &Value) -> (bool, Vec<Value>) {
     let mut items = Vec::new();
+    if matches!(v["type"].as_str(), Some("USER_INPUT" | "PLANNER_RESPONSE")) {
+        let mut prompt = false;
+        if let Some((role, text)) = crate::agents::harness::agy_message(v) {
+            prompt = role == "user";
+            items.push(json!({"kind":"text","role":role,"text":text}));
+        }
+        if v["source"] == "MODEL" && v["type"] == "PLANNER_RESPONSE" {
+            for call in v["tool_calls"].as_array().into_iter().flatten() {
+                if call["name"].is_string() {
+                    items.push(transcript_call(&call["name"], &call["args"], &Value::Null));
+                }
+            }
+        }
+        return (prompt, items);
+    }
     let mut user_prompt = false;
     if let Some(item) = bg_event_item(v) {
         // The agent wakes up for it: it starts a turn, like a prompt.
@@ -634,7 +649,7 @@ pub(crate) fn line_items(v: &Value) -> (bool, Vec<Value>) {
 /// A transcript line's timestamp in epoch ms: an RFC 3339 string (both harness formats) or a
 /// number (seconds or ms).
 fn line_ts_ms(v: &Value) -> Option<i64> {
-    match v.get("timestamp")? {
+    match v.get("timestamp").or_else(|| v.get("created_at"))? {
         Value::String(t) => crate::agents::usage::parse_rfc3339_ms(t),
         Value::Number(n) => n
             .as_i64()
@@ -708,7 +723,7 @@ pub fn transcript_items(text: &str) -> Vec<Value> {
             }
         }
         if prompt || turns.is_empty() {
-            turns.push(json!({"n": turns.len() as u64 + 1, "ts": v.get("timestamp"), "items": []}));
+            turns.push(json!({"n": turns.len() as u64 + 1, "ts": v.get("timestamp").or_else(||v.get("created_at")), "items": []}));
         }
         let last = turns.last_mut().unwrap();
         last["items"].as_array_mut().unwrap().extend(items);
@@ -951,6 +966,25 @@ fn confirm_answer(server: &Server, ctx: &Ctx, p: &Value) -> R {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn antigravity_chat_excludes_metadata_and_private_fields() {
+        let text = r#"{"source":"USER_EXPLICIT","type":"USER_INPUT","content":"<USER_REQUEST>Question</USER_REQUEST><ADDITIONAL_METADATA>hidden</ADDITIONAL_METADATA>","created_at":"2026-12-11T07:16:19Z"}
+{"source":"MODEL","type":"PLANNER_RESPONSE","tool_calls":[{"name":"read_file","args":{"file":"demo"}}],"thinking":"hidden"}
+{"source":"SYSTEM","type":"SYSTEM_MESSAGE","content":"hidden"}
+{"source":"MODEL","type":"PLANNER_RESPONSE","content":"Answer"}
+{"source":"USER_EXPLICIT","type":"USER_INPUT","content":"<USER_REQUEST>Again</USER_REQUEST>"}
+{"source":"MODEL","type":"PLANNER_RESPONSE","content":"partial"#;
+        let turns = transcript_items(text);
+        assert_eq!(turns.len(), 2);
+        let items = &turns[0]["items"];
+        assert_eq!(items[0]["text"], "Question");
+        assert!(items[0]["ts"].is_number());
+        assert_eq!(items[1]["tool"], "read_file");
+        assert_eq!(items[2]["text"], "Answer");
+        assert_eq!(turns[1]["items"][0]["text"], "Again");
+        assert!(!json!(turns).to_string().contains("hidden"));
+    }
+
     use super::*;
 
     #[test]

@@ -1,0 +1,7 @@
+  generating, esc
+  to cancel
+
+──────────────────────
+> Reply only with
+  hello.
+──────────────────────

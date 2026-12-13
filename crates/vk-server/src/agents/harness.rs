@@ -150,6 +150,7 @@ impl Harness {
             Family::Claude | Family::Codex | Family::Gemini => "hooks",
             Family::Pi | Family::Omp | Family::OpenCode | Family::Hermes => "extension",
             Family::Acp => "acp",
+            Family::Generic if self.id() == "antigravity" => "hooks",
             Family::Generic => "self_report",
         }
     }
@@ -1222,12 +1223,31 @@ pub fn transcript_last_message(path: &Path) -> Option<String> {
     None
 }
 
+/// Only the request is user text. agy appends workspace metadata and settings.
+pub(crate) fn agy_message(v: &Value) -> Option<(&'static str, &str)> {
+    let text = v.get("content")?.as_str()?;
+    match (v["source"].as_str()?, v["type"].as_str()?) {
+        ("USER_EXPLICIT", "USER_INPUT") => {
+            let (request, _) = text
+                .strip_prefix("<USER_REQUEST>")?
+                .split_once("</USER_REQUEST>")?;
+            Some(("user", request.trim_matches('\n')))
+        }
+        ("MODEL", "PLANNER_RESPONSE") if !text.is_empty() => Some(("assistant", text)),
+        _ => None,
+    }
+}
+
 pub fn transcript_turns(path: &Path, limit: usize) -> Vec<Value> {
     let mut out = Vec::new();
     for l in tail_lines(path, 2 << 20) {
         let Ok(v) = serde_json::from_str::<Value>(&l) else {
             continue;
         };
+        if let Some((role, text)) = agy_message(&v) {
+            out.push(json!({"role":role,"text":text,"ts":v["created_at"]}));
+            continue;
+        }
         let role = v.get("type").and_then(Value::as_str).unwrap_or("");
         if (role == "user" || role == "assistant")
             && let Some(t) = message_text(&v)
@@ -1702,6 +1722,22 @@ mod m2_tests {
         assert!(mybot.answer_native(InteractionKind::Approval));
         assert!(validated(mybot, "0.0.1"));
         assert!(Harness::all().contains(&mybot));
+    }
+
+    #[test]
+    fn antigravity_launch_passes_initial_prompt_in_interactive_mode() {
+        let agy = Harness::from_id("antigravity").unwrap();
+        assert_eq!(agy.launch_argv(None, &[], None), a(&["agy"]));
+        assert_eq!(
+            agy.launch_argv(None, &a(&["--mode", "plan"]), Some("hello world")),
+            a(&[
+                "agy",
+                "--mode",
+                "plan",
+                "--prompt-interactive",
+                "hello world"
+            ])
+        );
     }
 
     #[test]

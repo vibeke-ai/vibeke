@@ -26,6 +26,12 @@ pub(super) fn signal(server: &Arc<Server>, pane: &str, h: Harness, event: &str, 
     if super::arbiter::handle_signal(server, pane, event, p) {
         return;
     }
+    if h.id() == "antigravity" {
+        if let Some((name, payload)) = antigravity(event, p, &vk_agents::Dirs::from_env().gemini) {
+            on_signal(server, pane, h, name, &payload);
+        }
+        return;
+    }
     match h.family() {
         Family::Pi | Family::Omp => on_extension_signal(server, pane, h, event, p),
         Family::OpenCode => super::opencode::on_event(server, pane, h, event, p),
@@ -169,4 +175,59 @@ fn manifests_json() -> Value {
         })
         .collect();
     json!({"manifests": list, "warnings": super::manifests::warnings()})
+}
+
+// Global hooks are shared with the IDE. Only bind top-level CLI conversations.
+fn antigravity(event: &str, p: &Value, gemini: &std::path::Path) -> Option<(&'static str, Value)> {
+    let id = p["conversationId"].as_str()?;
+    if id.is_empty()
+        || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        || p["rootConversationId"]
+            .as_str()
+            .is_some_and(|root| !root.is_empty() && root != id)
+    {
+        return None;
+    }
+    let path = std::path::Path::new(p["transcriptPath"].as_str()?);
+    let logs = gemini
+        .join("antigravity-cli/brain")
+        .join(id)
+        .join(".system_generated/logs");
+    if path.parent() != Some(logs.as_path())
+        || !matches!(
+            path.file_name()?.to_str()?,
+            "transcript.jsonl" | "transcript_full.jsonl"
+        )
+    {
+        return None;
+    }
+    let name = match event {
+        "SessionStart" => "SessionStart",
+        "PreInvocation" => "UserPromptSubmit",
+        "Stop" if p["fullyIdle"] != false => "Stop",
+        _ => return None,
+    };
+    Some((
+        name,
+        json!({"session_id":id,"transcript_path":path,"model":p["modelName"],"cwd":p["cwd"],"prompt":p["lastUserInput"]}),
+    ))
+}
+
+#[test]
+fn antigravity_only_binds_the_reported_root_conversation() {
+    let dir = std::path::Path::new("/example/.gemini");
+    for file in ["transcript.jsonl", "transcript_full.jsonl"] {
+        let mut p = json!({"conversationId":"demo","transcriptPath":format!("/example/.gemini/antigravity-cli/brain/demo/.system_generated/logs/{file}")});
+        assert_eq!(
+            antigravity("PreInvocation", &p, dir).unwrap().0,
+            "UserPromptSubmit"
+        );
+        p["fullyIdle"] = json!(false);
+        assert!(antigravity("Stop", &p, dir).is_none());
+        p["rootConversationId"] = json!("parent");
+        assert!(antigravity("SessionStart", &p, dir).is_none());
+        p["rootConversationId"] = json!("demo");
+        p["transcriptPath"] = json!("/example/other/transcript.jsonl");
+        assert!(antigravity("SessionStart", &p, dir).is_none());
+    }
 }

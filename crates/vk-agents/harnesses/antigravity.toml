@@ -1,7 +1,4 @@
-# Built-in screen manifest: Antigravity (spec 04 §6.7). Best effort from the CLI's public docs and
-# behaviour: NOT exercised against a live binary and no recording exists ([verify M2]). There is
-# no validated range, so every version runs observe + keystrokes (when a dialog rule exists)
-# until a recorded corpus covers it; drift CI is the intended way to firm this up.
+# Screen layouts recorded from agy 1.5.28. See tests/harness-golden/antigravity/.
 schema = 1
 id = "antigravity"
 name = "Antigravity"
@@ -21,26 +18,30 @@ command = ["agy", "--version"]
 [launch]
 argv = ["agy"]
 session_id_format = "none"
-prompt_arg = "trailing"
+prompt_arg = "flag:--prompt-interactive"
 
 [integration]
-transports = ["screen", "process"]
-install = ""
+transports = ["hooks", "screen", "process"]
+install = "builtin:antigravity"
 
 [screen]
 rows = 30
 
+# Match the cancel hint below the input, not words in the conversation.
+# The status text to its right can be hidden in narrow panes.
 [[screen.rules]]
 id = "working"
 state = "working"
-any = ["(?i)esc to (interrupt|cancel|stop)", '(?i)\bgenerating\b']
+any = ['(?m)^─{8,}[ \t]*\nesc to cancel(?:[ \t]+[^\n]*)?(?:\n[ \t]*)*\z']
 confidence = 0.7
 
+# The composer stays visible while working, so the cancel hint wins.
+# Drafts may wrap and replace the shortcuts hint with only the status text or no footer.
 [[screen.rules]]
 id = "prompt"
 state = "idle"
-any = ['(?m)^\s*[│┃]\s*[>❯]\s']
-confidence = 0.5
+any = ['(?m)^─{8,}[ \t]*\n>(?:[ \t][^\n]*)?(?:\n(?:[ \t][^\n]*)?)*\n─{8,}[ \t]*(?:\n(?:\? for shortcuts[^\n]*|[ \t]*[^\s][^\n]* · [^\n]*))?(?:\n[ \t]*)*\z']
+confidence = 0.7
 
 [ui]
 interrupt_keys = ["esc"]

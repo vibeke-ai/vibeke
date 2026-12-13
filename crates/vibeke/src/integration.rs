@@ -16,7 +16,7 @@ use vk_agents::manifest::{self, Loaded, Sources};
 use vk_agents::{Dirs, Harness, InstallState};
 use vk_cli::{EXIT_API, EXIT_OK, EXIT_USAGE, Global};
 
-const USAGE: &str = "vibeke integration list|status|install|uninstall|doctor|capabilities <claude|codex|pi|omp|opencode|gemini|hermes|all> [--dry-run] [--yes]\n       vibeke integration pending [--json]   (harnesses used here without the integration, or with stale hooks)\n       vibeke integration refresh   (rewrite an outdated Vibeke skill and extensions of installed integrations)\n       vibeke integration list --sources         (where each manifest came from: built-in, remote channel, user, repo)\n       vibeke integration update [--url URL]   (signed manifest channel; refuses unsigned indexes)\n       vibeke integration pin <id> [<version>|current]   (freeze a cached remote manifest)\n       vibeke integration unpin <id>";
+const USAGE: &str = "vibeke integration list|status|install|uninstall|doctor|capabilities <claude|codex|pi|omp|opencode|gemini|antigravity|hermes|all> [--dry-run] [--yes]\n       vibeke integration pending [--json]   (harnesses used here without the integration, or with stale hooks)\n       vibeke integration refresh   (rewrite an outdated Vibeke skill and extensions of installed integrations)\n       vibeke integration list --sources         (where each manifest came from: built-in, remote channel, user, repo)\n       vibeke integration update [--url URL]   (signed manifest channel; refuses unsigned indexes)\n       vibeke integration pin <id> [<version>|current]   (freeze a cached remote manifest)\n       vibeke integration unpin <id>";
 
 fn harnesses(arg: Option<&str>) -> Option<Vec<Harness>> {
     match arg {
@@ -279,6 +279,9 @@ fn in_use(row: &vk_tui::onboarding::HarnessRow, dirs: &Dirs) -> bool {
         Harness::Omp => &dirs.omp,
         Harness::OpenCode => &dirs.opencode,
         Harness::Gemini => &dirs.gemini,
+        Harness::Antigravity => {
+            return row.binary.is_some() || dirs.gemini.join("antigravity-cli").is_dir();
+        }
         Harness::Hermes => &dirs.hermes,
     };
     row.binary.is_some() || home.is_dir()
