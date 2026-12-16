@@ -95,6 +95,7 @@ pub enum Pending {
     Task(crate::tasks::Reply),
     /// The attention inbox.
     Attn(crate::inbox::Reply),
+    AgentInbox(crate::agent_inbox::Request),
     /// Phone-gateway support (presence, confirm overlay, devices).
     Gateway(crate::gateway::Reply),
     /// Navigation (agent browser sessions for the palette and peek).
@@ -290,6 +291,7 @@ pub enum Popup {
     },
     /// The attention inbox (08 §6.6, 15 §8); state lives in `App::inbox`.
     Inbox,
+    AgentInbox(Box<crate::agent_inbox::View>),
     /// **Track this work** form; state in `App::track`.
     Track,
     /// Task detail view (replaces the pane area); state in `App::task_view`.
@@ -1304,6 +1306,7 @@ impl App {
         self.machines[i].pending.clear();
         self.machines[i].focus_barrier = None;
         self.inbox.outstanding.remove(&i);
+        crate::agent_inbox::disconnect(self, i);
         crate::tasks::on_disconnect(self, i);
         crate::remote_view::on_disconnected(self, i);
         crate::taskbadge::on_disconnected(self, i);
@@ -1701,6 +1704,7 @@ impl App {
                 Err(e) => self.toast(format!("✗ {}", e.message)),
             },
             Pending::Task(r) => crate::tasks::on_reply(self, i, r, res),
+            Pending::AgentInbox(r) => crate::agent_inbox::reply(self, r, res),
             Pending::Attn(r) => crate::inbox::on_reply(self, i, r, res),
             Pending::Gateway(r) => crate::gateway::on_reply(self, i, r, res),
             Pending::Nav(r) => crate::nav::on_reply(self, i, r, res),
@@ -1975,6 +1979,7 @@ impl App {
             }
         }
         crate::inbox::tick(self);
+        crate::agent_inbox::tick(self);
         crate::tasks::tick(self);
         crate::gateway::tick(self);
         crate::parity::on_tick(self);
@@ -2019,6 +2024,7 @@ impl App {
         }
         crate::draw::deadlines(self, now, &mut d);
         crate::inbox::deadlines(self, now, &mut d);
+        crate::agent_inbox::deadlines(self, &mut d);
         crate::tasks::deadlines(self, now, &mut d);
         crate::gateway::deadlines(self, now, &mut d);
         crate::statusbar::deadlines(self, now, &mut d);
@@ -2255,6 +2261,7 @@ impl App {
 
     pub(crate) fn on_paste(&mut self, text: String) {
         match &mut self.mode {
+            Mode::Popup(Popup::AgentInbox(v)) => return v.paste(&text),
             Mode::Prompt(p) => {
                 p.input.push_str(&text.replace(['\n', '\r'], " "));
                 return;
@@ -2343,6 +2350,21 @@ impl App {
 
     pub(crate) fn on_mouse(&mut self, me: crate::event::MouseEvent) {
         let (me, px) = crate::browser::cellify(self, me);
+        if matches!(
+            me.kind,
+            MouseEventKind::ScrollUp | MouseEventKind::ScrollDown
+        ) {
+            let width = self.pane_area().w;
+            if let Mode::Popup(Popup::AgentInbox(v)) = &mut self.mode {
+                let delta = if me.kind == MouseEventKind::ScrollUp {
+                    -3
+                } else {
+                    3
+                };
+                v.scroll(width, delta);
+                return;
+            }
+        }
         // The pointer resting on a cut-off sidebar row (never consumes the event).
         crate::sidebar_tip::on_mouse(self, &me);
         // Moving/resizing a popup by its frame (08 §5).
@@ -2775,6 +2797,7 @@ impl App {
             "command_palette" => crate::nav::open_palette(self, String::new()),
             "new_task" => self.prompt(PromptKind::TaskTitle, "new task title", String::new()),
             "inbox" => crate::inbox::open(self),
+            "agent_inbox" => crate::agent_inbox::open(self),
             "paste_buffer" => {}
             a if a.starts_with("command:") => {
                 let i: usize = a[8..].parse().unwrap_or(usize::MAX);
@@ -3449,7 +3472,7 @@ impl App {
     }
 }
 
-fn vk_now_ms() -> i64 {
+pub(crate) fn vk_now_ms() -> i64 {
     crate::time::SystemTime::now()
         .duration_since(crate::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)

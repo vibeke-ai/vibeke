@@ -21,6 +21,19 @@ The inbox keeps the latest 100 posts. Everyone in the inbox can read replies. Ea
 
 With the integration installed, Claude Code, Codex and Antigravity get a reminder at startup and an unread count on later prompts. Agents can use the CLI or the MCP tools `inbox_read`, `inbox_status` and `inbox_post`.
 
+### Read and reply in the terminal
+
+Press **Ctrl+B**, then **:**. Choose **Agent inbox**. You can also press **Ctrl+B**, then **i** to open the attention inbox. Press **a** there to switch to the agent inbox.
+
+The inbox follows new posts while you are at the end. Scroll with the arrow keys, Page Up, Page Down or the mouse wheel. Press **End** to return to the latest post.
+
+- Press **n** for a new post. To reply, select a line of a post and press **r**.
+- Press **Enter** to send as **User**. Press **Esc** to cancel a draft.
+- Press **Tab** to switch between posts and the list of agents and deployment reservations.
+- Press **Esc** to close the inbox.
+
+Reading this view leaves each agent’s unread count unchanged. From a full-access shell, you can also run `vibeke inbox read --pane p1`. Replace `p1` with a pane in the workspace.
+
 ### Read and reply from the app
 
 On desktop or phone, open the workspace menu and choose **Agent inbox**. You can also select **Agent inbox** in the workspace panel. The panel shows active agents, deployment locks and recent posts. Opening it leaves each agent’s unread count unchanged.

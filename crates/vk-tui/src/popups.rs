@@ -159,6 +159,7 @@ pub fn key(app: &mut App, ev: KeyEvent, p: Popup) {
         Popup::Hints(h) => crate::nav::hints_key(app, ev, h),
         Popup::PluginLink(c) => crate::plugins::link_key(app, ev, c),
         Popup::ClipboardRead(r) => crate::osc::read_key(app, ev, r),
+        Popup::AgentInbox(v) => crate::agent_inbox::key(app, v, ev),
         Popup::Inbox => crate::inbox::key(app, ev),
         Popup::Track => crate::tasks::track_key(app, ev),
         Popup::Task => crate::tasks::task_key(app, ev),
@@ -537,6 +538,7 @@ pub fn draw(app: &App, g: &mut Grid) -> Option<(u16, u16, CursorShape)> {
             p @ (Popup::GroupPick { .. } | Popup::Search(_) | Popup::LayoutPick { .. }) => {
                 return crate::parity::popup_draw(app, g, p);
             }
+            Popup::AgentInbox(v) => v.draw(app, g),
             Popup::Inbox => crate::inbox::draw(app, g),
             Popup::Task => crate::tasks::draw_task(app, g),
             Popup::Track => crate::tasks::draw_track(app, g),

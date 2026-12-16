@@ -518,6 +518,7 @@ pub const ACTION_INFO: &[(&str, &str)] = &[
         "Focus the next agent that needs you",
     ),
     ("inbox", "Attention inbox"),
+    ("agent_inbox", "Agent inbox"),
     ("mark_unread", "Mark the pane unread"),
     ("pin_pane", "Pin the pane"),
     ("float_new", "New floating pane"),
@@ -689,6 +690,7 @@ pub const ACTION_INFO: &[(&str, &str)] = &[
 
 /// Actions only reachable from the palette (no keymap entry).
 const EXTRA_ACTIONS: &[&str] = &[
+    "agent_inbox",
     "name_pane",
     "unname_pane",
     "update",

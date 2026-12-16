@@ -1,6 +1,7 @@
 //! Vibeke TUI client (03 §5–§7, §11; 08).
 
 pub mod access;
+mod agent_inbox;
 pub mod agent_list;
 pub mod app;
 pub mod appearance;

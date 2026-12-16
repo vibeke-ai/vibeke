@@ -8,7 +8,7 @@ Use the command palette and sidebar to manage the surrounding workspace.
 Press **Ctrl+B**, release both keys, then press **:**.
 Type an action name, choose a result, and press Enter. Press Escape to close the palette.
 
-Useful actions include **New workspace**, **New tab**, **Split side by side**, **Attention inbox**, and **Setup**.
+Useful actions include **New workspace**, **New tab**, **Split side by side**, **Attention inbox**, [**Agent inbox**](mentions.md#read-and-reply-in-the-terminal), and **Setup**.
 The palette displays configured shortcuts beside actions.
 
 ## See every key

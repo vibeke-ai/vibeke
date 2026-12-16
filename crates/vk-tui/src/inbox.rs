@@ -1224,6 +1224,7 @@ pub fn key(app: &mut App, ev: KeyEvent) {
     };
     match ev.key {
         Key::Named(NamedKey::Escape) | Key::Char('q') => app.mode = Mode::Normal,
+        Key::Char('a') => crate::agent_inbox::open(app),
         Key::Char('j') | Key::Named(NamedKey::Down) => {
             move_to(app, (app.inbox.sel_idx + 1).min(n.saturating_sub(1)))
         }
@@ -1491,6 +1492,11 @@ pub fn draw(app: &App, g: &mut Grid) {
         format!("Needs you · {actionable}   [5-minute view]  f: All items")
     } else {
         format!("Needs you · {actionable}   f: 5-minute view")
+    };
+    let header = if app.m().capabilities().host {
+        format!("{header}   a: Agent inbox")
+    } else {
+        header
     };
     g.put_str(
         r.x + 1,
