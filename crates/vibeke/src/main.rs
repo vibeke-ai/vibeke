@@ -43,7 +43,7 @@ usage:
   vibeke compat herdr <args>      Herdr CLI shim against Vibeke (partial); compat install-shim|status
   vibeke integration install|status|uninstall|doctor|capabilities|update|pin|unpin <harness|all> [--mcp] [--sources]
   vibeke name [@name] [--pane p] [--clear]   give a pane a mention name so other panes can message it
-  vibeke msg @name… <text|->|reply <id> <text>|done <id>|inbox|list   send, answer and read messages between named panes
+  vibeke msg @name… <text|->|reply <id> <text>|done <id>|inbox|list   send, answer and read messages between agents by name or @pane:p12
   vibeke mcp                      stdio MCP server (previews + headless browser) for agent harnesses
   vibeke browser open|navigate|click|type|press|eval|screenshot|snapshot|console|network|close|list|install
   vibeke doctor [--rebuild-index|--list-backups|--restore-backup NAME] diagnose install, sockets, integrations, terminal, remote; rebuild the scrollback index or restore a pre-migration state backup offline

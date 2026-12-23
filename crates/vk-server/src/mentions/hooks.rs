@@ -303,6 +303,8 @@ fn may_ride(c: &Core, rec: &DeliveryRec) -> bool {
     let pane = &rec.delivery.pane;
     if !rec.reply_route {
         match c.model.mention_of(pane) {
+            None if rec.delivery.name.starts_with("pane:")
+                && accepts_handle(c, &rec.delivery.pane) => {}
             Some(m) if m.kind != MentionKind::Terminal && m.delivery => {}
             _ => return false,
         }
@@ -393,8 +395,29 @@ fn same_secret(a: &str, b: &str) -> bool {
 }
 
 fn roster_block(c: &Core, ws: &str, pane: &str) -> Option<String> {
-    let lines = names::roster(c, ws, Some(pane));
-    (!lines.is_empty()).then(|| format!("Named panes in this workspace:\n{}", lines.join("\n")))
+    let mut lines = names::roster(c, ws, Some(pane));
+    for peer in c
+        .model
+        .panes
+        .iter()
+        .filter(|p| p.workspace == ws && p.id != pane)
+    {
+        if names::nameable(peer)
+            && c.model.mention_of(&peer.id).is_none()
+            && !matches!(names::pane_state(c, peer), "shell" | "exited")
+            && accepts_handle(c, &peer.id)
+            && let Some(run) = c.run_for_pane(&peer.id)
+            && !crate::agents::headless::is_headless(run)
+        {
+            lines.push(format!(
+                "@pane:{} · agent · {} · {}",
+                peer.handle,
+                run.harness,
+                names::pane_state(c, peer)
+            ));
+        }
+    }
+    (!lines.is_empty()).then(|| format!("Panes in this workspace:\n{}", lines.join("\n")))
 }
 
 /// The context for a typed envelope: the full message when the nonce matches (the delivery
@@ -434,6 +457,10 @@ fn envelope_context(server: &Arc<Server>, pane: &str, id: &str, nonce: Option<&s
             );
         }
         DeliveryState::Cancelled | DeliveryState::Failed => return fake(),
+    }
+    // A handle can be blocked after the envelope was typed but before its hook runs.
+    if !rec.reply_route && rec.delivery.name.starts_with("pane:") && !accepts_handle(&c, pane) {
+        return format!("Vibeke: message {id} was blocked by this pane.");
     }
     let moved = moved_workspace(&c, &rec, &m);
     if moved {
@@ -579,7 +606,7 @@ fn prompt_context(server: &Arc<Server>, pane: &str, p: &Value) -> Option<String>
             .any(|n| undeliverable(c, &ws, pane, n).is_none());
         if names_known {
             out.push(
-                "The prompt names other panes of this workspace. You can delegate to them with the message_send tool (or run `vibeke msg @name \"<text>\"`). Replies reach this pane on their own: with a later prompt or tool result, or as a new message once your turn ends. Do not poll or wait for them.".to_string(),
+                "The prompt names other panes of this workspace. You can delegate to them with the message_send tool (or run `vibeke msg @name \"<text>\"`). Use @pane:p12 for an unnamed agent with handle p12. Shared inbox posts do not wake agents. Replies reach this pane on their own: with a later prompt or tool result, or as a new message once your turn ends. Do not poll or wait for them.".to_string(),
             );
             if let Some(r) = roster_block(c, &ws, pane) {
                 out.push(r);
@@ -589,7 +616,7 @@ fn prompt_context(server: &Arc<Server>, pane: &str, p: &Value) -> Option<String>
     })
 }
 
-/// `SessionStart`: the roster when the workspace has named panes, and this pane's own name.
+/// `SessionStart`: the roster of named panes and unnamed agents, and this pane's own name.
 fn session_roster(server: &Arc<Server>, pane: &str) -> Option<String> {
     server.with_core(|c| {
         let ws = c.pane(pane)?.workspace.clone();
@@ -605,7 +632,7 @@ fn session_roster(server: &Arc<Server>, pane: &str) -> Option<String> {
             })
             .unwrap_or_default();
         Some(format!(
-            "Vibeke: {me}Send a message with the message_send tool (or run `vibeke msg @name \"<text>\"`). Replies reach this pane on their own: with a later prompt or tool result, or as a new message once your turn ends. Do not poll for them.\n{roster}"
+            "Vibeke: {me}Send a message with the message_send tool (or run `vibeke msg @name \"<text>\"`). Use @pane:p12 for an unnamed agent with handle p12. Shared inbox posts do not wake agents. Replies reach this pane on their own: with a later prompt or tool result, or as a new message once your turn ends. Do not poll for them.\n{roster}"
         ))
     })
 }

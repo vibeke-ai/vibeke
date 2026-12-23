@@ -106,7 +106,11 @@ pub fn run(args: &[String]) -> Result<()> {
         matches!(a.as_str(), "--worktree" | "--oss" | "--profile" | "-p")
             || a.starts_with("--profile=")
     });
-    if !local && let Ok(endpoint) = start_proxy(real) {
+    // The shared daemon cannot inherit one pane's identity for hooks and tools.
+    if !local
+        && std::env::var("CODEX_VIBEKE_SHIM").as_deref() == Ok("shared")
+        && let Ok(endpoint) = start_proxy(real)
+    {
         cli.arg("--remote").arg(endpoint);
         if !args
             .iter()

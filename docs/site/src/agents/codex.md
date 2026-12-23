@@ -28,13 +28,15 @@ vibeke integration install codex --yes
 3. Run `/hooks` in Codex once and trust the Vibeke hooks. Codex ignores hooks that you have not trusted.
 4. Start `codex` in a new Vibeke pane. Open **Conversation** in the desktop or browser app to read the session.
 
-On a host with a supported Codex daemon, each pane connects to the shared daemon through its own local socket. Vibeke reads the conversation that Codex opens through that socket. Use the Codex terminal to answer approval requests in this mode. Run `codex --no-daemon` for pane hooks, inbox approvals, claim enforcement and pane-scoped Vibeke commands. If a previous Vibeke version started your daemon inside a pane, restart the daemon from an ordinary host terminal before using shared mode.
+New interactive sessions use the embedded Codex server by default. This gives hooks and commands access to the current pane. To resume an existing session inside a Vibeke pane, run `codex resume --no-daemon <session-id>`.
+
+Run `CODEX_VIBEKE_SHIM=shared codex` to use a supported shared daemon. This mode lets Vibeke read the conversation through a local socket. Answer approvals in the Codex terminal. Shared mode lacks pane hooks, claim enforcement and pane-scoped commands.
 
 ## Files it changes
 
 - `~/.codex/hooks.json`, or `hooks.json` in the directory named by `CODEX_HOME`. Each Vibeke entry runs `vibeke hook codex <Event>`. Vibeke finds its own entries by that command and keeps your other hooks.
 - Before the first change, it saves a copy named `hooks.json.vibeke-bak-<timestamp>`.
-- A small `codex` script in the `shims` folder of the Vibeke data directory. Panes put this folder first in `PATH` while `agents.shims` is `true`. The script connects interactive sessions to the local Codex daemon. Isolated panes and older Codex versions use the embedded server when available. Set `CODEX_VIBEKE_SHIM=0` to use your Codex command directly.
+- A small `codex` script in the `shims` folder of the Vibeke data directory. Panes put this folder first in `PATH` while `agents.shims` is `true`. The script selects the embedded server when available. Set `CODEX_VIBEKE_SHIM=0` to use your Codex command directly.
 - `~/.agents/skills/vibeke/SKILL.md` holds the Vibeke skill. It teaches Codex the `vibeke` commands for panes, agents, tasks, previews, the agent browser and images. pi, oh-my-pi, OpenCode and Gemini CLI read the same file. A line after the header of the skill marks it as managed by Vibeke. A reinstall overwrites it. The installer does not replace a `vibeke` skill without that line.
 
 The installer prints the shim path when it writes the script.

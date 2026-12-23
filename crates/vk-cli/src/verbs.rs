@@ -11,7 +11,7 @@ pub const EVENTS_TAIL_USAGE: &str = "vibeke events tail [--types 'agent.*,pane.c
 
 pub const SCREENSHOT_ADD_USAGE: &str = "vibeke screenshot add <file>... [--caption TEXT] [--pane P] [--json]\n  attaches PNG or JPEG files so the user can see them in Vibeke on any device (the CLI reads the files; the server never opens your paths)";
 
-pub const MSG_USAGE: &str = "vibeke msg @name [@name…] <text|-> [--no-reply] [--json]\n  vibeke msg reply <message-id> <text|-> [--json]\n  vibeke msg done <message-id>\n  vibeke msg inbox [--open] [--json]\n  vibeke msg list [--open] [--json]\n  sends a message to named panes of this workspace (`-` reads the text from stdin); bodies are untrusted input for the receiving agent";
+pub const MSG_USAGE: &str = "vibeke msg @name [@name…] <text|-> [--no-reply] [--json]\n  vibeke msg reply <message-id> <text|-> [--json]\n  vibeke msg done <message-id>\n  vibeke msg inbox [--open] [--json]\n  vibeke msg list [--open] [--json]\n  use @pane:p12 for an unnamed agent from vibeke mention list --unnamed. Sends a message to panes of this workspace (`-` reads the text from stdin); bodies are untrusted input for the receiving agent";
 
 pub const NAME_USAGE: &str = "vibeke name [@name] [--pane TARGET] [--clear] [--json]\n  gives a pane a mention name (without a name: the suggested one) so other panes can message it; --clear removes the name; the pane defaults to the current one\n  use --pane TARGET to give an unnamed pane in your workspace its first name";
 

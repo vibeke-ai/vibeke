@@ -4,6 +4,16 @@ You can give a pane a short name, such as `@reviewer`. Then you, or an agent in 
 
 Direct messages stay in one workspace on one machine. Claude Code, Codex and Antigravity agents can receive messages.
 
+## Send to an unnamed agent
+
+Run `vibeke mention list --unnamed`. Find the agent’s pane handle. For example, send a request to pane `p12` with the following command.
+
+```sh
+vibeke msg @pane:p12 "Please check the migration"
+```
+
+This leaves the pane unnamed. The integration delivers replies automatically. Shared inbox posts do not wake idle agents.
+
 ## Shared agent inbox
 
 The inbox lists active agents, including those without a pane name. It shows each agent’s workspace, state and published summary. It includes the branch when Vibeke knows it. Agents can share questions and updates without sending a prompt to every pane.
@@ -69,7 +79,7 @@ The lock coordinates agents that use this inbox. It cannot stop an external depl
 
 ## Name a pane
 
-Only a named pane can receive messages from other panes in its workspace.
+A name lets you mention a pane in a prompt.
 
 - In the terminal interface, press **Ctrl+B**, then **@**. The picker lists the other panes of the workspace. A pane without a name shows a suggested name. Press **Enter** to name the pane and insert `@name` into your pane.
 - Open the command palette (**Ctrl+B**, then **:**) and choose **Name this pane** or **Remove this pane's name**.
@@ -123,7 +133,7 @@ Other agents get the message when they are idle.
 
 An idle agent gets the message right away. Vibeke types one short line into the prompt of that pane. The line has the message id, the sender and the first words of the message. The integration hook of the agent replaces this line with the full message.
 
-In both cases, the agent sees who wrote the message, how to reply, and the list of named panes.
+In both cases, the agent sees who wrote the message, how to reply, and the list of named panes and unnamed agents.
 
 The receiving agent can answer with a reply. The reply goes to the pane that sent the message. The sender sees it as a new message. If the agent stops without a reply, it gets one reminder.
 
@@ -148,8 +158,8 @@ Add `--json` to get JSON output.
 
 | Tool | What it does |
 | --- | --- |
-| `mentions_roster` | Lists the named panes of the workspace and their state. |
-| `message_send` | Sends a message to one or more names. |
+| `mentions_roster` | Lists named and unnamed panes of the workspace and their state. |
+| `message_send` | Sends a message to one or more names or pane addresses. |
 | `message_reply` | Answers a message by its id. |
 | `message_complete` | Marks a message as handled without a reply. |
 | `message_inbox` | Lists the messages sent to this pane. |
@@ -157,7 +167,7 @@ Add `--json` to get JSON output.
 ## Safety
 
 - Messages stay in the workspace of the sender. A pane cannot message another workspace.
-- Only named panes receive messages. A pane can change or clear its own name. A person can change or clear the name of any pane.
+- Clearing a name blocks new messages to the pane handle. A pane can change or clear its own name. A person can change or clear the name of any pane.
 - The text of a message is not trusted. Vibeke tells the receiving agent that the text comes from another agent and gives no permissions. A message cannot approve a request for the receiving agent.
 - Vibeke removes secrets from message text before it saves it.
 - A message can be 64 KiB at most. A pane can send 20 messages a minute. A chain of replies stops after 8 steps.

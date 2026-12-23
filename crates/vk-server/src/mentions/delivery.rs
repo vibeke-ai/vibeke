@@ -359,6 +359,8 @@ fn decide(
             }
             if !rec.reply_route {
                 match c.model.mention_of(&pane_id) {
+                    None if rec.delivery.name.starts_with("pane:")
+                        && accepts_handle(c, &rec.delivery.pane) => {}
                     None => {
                         hold(rec, "name_cleared");
                         return None;

@@ -348,7 +348,15 @@ pub(crate) fn hop_of_sender(c: &Core, pane: Option<&str>) -> u32 {
         .unwrap_or(0)
 }
 
-/// A new message to named panes of `workspace` (`message.send`, a leading mention).
+fn accepts_handle(c: &Core, pane: &str) -> bool {
+    matches!(
+        c.store
+            .get::<bool>(crate::core::K_MENTION_PEER_BLOCKED, pane),
+        Ok(None | Some(false))
+    )
+}
+
+/// A new message to agent panes of `workspace` (`message.send`, a leading mention).
 pub(crate) struct Outgoing<'a> {
     pub workspace: String,
     pub from: Author,
@@ -362,7 +370,7 @@ pub(crate) fn send(server: &Server, o: Outgoing) -> R {
     let mut to: Vec<String> = Vec::new();
     for n in &o.to {
         let n = n.trim().trim_start_matches('@').to_string();
-        if !vm::valid(&n) {
+        if !vm::valid(&n) && !n.starts_with("pane:") {
             return Err(invalid(format!(
                 "`{n}` is not a mention name ([a-z][a-z0-9_-]{{0,31}}, not ending with - or _, not reserved)"
             )));
@@ -376,13 +384,43 @@ pub(crate) fn send(server: &Server, o: Outgoing) -> R {
     }
     let from_pane = author_pane(&o.from).map(str::to_string);
     let mut c = server.core.lock().unwrap();
-    let in_ws: Vec<vm::MentionName> = c
+    let mut in_ws: Vec<vm::MentionName> = c
         .model
         .mentions
         .iter()
         .filter(|m| m.workspace == o.workspace)
         .cloned()
         .collect();
+    // Handle addresses are resolved once under the same lock as the commit.
+    // Never persist a mention or let a handle bypass a named pane's settings.
+    for address in &to {
+        let Some(handle) = address.strip_prefix("pane:") else {
+            continue;
+        };
+        let pane = c
+            .model
+            .panes
+            .iter()
+            .find(|p| p.workspace == o.workspace && p.handle == handle && names::nameable(p))
+            .ok_or_else(|| not_found("pane", handle))?;
+        if !accepts_handle(&c, &pane.id) {
+            return Err(denied("pane has declined peer messages"));
+        }
+        if matches!(names::pane_state(&c, pane), "shell" | "exited") {
+            return Err(invalid("a pane address requires a running agent"));
+        }
+        if let Some(m) = c.model.mention_of(&pane.id) {
+            return Err(invalid(format!("pane already named, use @{}", m.name)));
+        }
+        in_ws.push(vm::MentionName {
+            name: address.clone(),
+            pane: pane.id.clone(),
+            workspace: o.workspace.clone(),
+            kind: Default::default(),
+            delivery: true,
+            created_at_ms: now(),
+        });
+    }
     let unknown: Vec<&String> = to
         .iter()
         .filter(|n| !in_ws.iter().any(|m| &m.name == *n))
@@ -603,6 +641,16 @@ fn workspace_of_names(server: &Server, to: &[String]) -> Result<String, RpcError
         .first()
         .map(|n| n.trim().trim_start_matches('@').to_string())
         .unwrap_or_default();
+    if let Some(handle) = first.strip_prefix("pane:") {
+        return server.with_core(|c| {
+            c.model
+                .panes
+                .iter()
+                .find(|p| p.handle == handle)
+                .map(|p| p.workspace.clone())
+                .ok_or_else(|| not_found("pane", handle))
+        });
+    }
     let hits: Vec<String> = server.with_core(|c| {
         c.model
             .mentions
@@ -975,7 +1023,7 @@ mention.set :: {pane?: Target, name?: string, kind?: agent|terminal, delivery?: 
 # give a pane its first name (omitted: the suggested name); pane-scoped callers are limited to their workspace
 mention.assign :: {pane: Target, name?: string} => MentionName
 mention.clear :: {pane?: Target} => {}
-# to named panes of one workspace; a pane-scoped caller sends from its own pane inside its own workspace
+# to names or pane handles (pane:p12) in one workspace; a pane-scoped caller sends from its own pane inside its own workspace
 message.send :: {to: [string], body: string, expects_reply?: bool = true, workspace?: Target} => MentionThreadItem
 # by a recipient pane of `message`; goes back to its author (an envelope, or a notification for a person without a pane)
 message.reply :: {message: string, body: string, pane?: Target} => MentionThreadItem

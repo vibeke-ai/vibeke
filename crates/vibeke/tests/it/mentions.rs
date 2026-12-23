@@ -995,3 +995,70 @@ fn device_posts_do_not_impersonate_agents_or_follow_channel_changes() {
     assert!(user.call("inbox.publish", msg).is_err());
     assert_eq!(pa.ok("inbox.read", json!({}))["posts"], json!([]));
 }
+
+#[test]
+fn unnamed_idle_agent_receives_cli_message_without_polling() {
+    let s = Session::new();
+    let a = agent_pane(&s, "a", None);
+    let b = agent_pane(&s, "b", Some(&a.pane));
+    let mut user = Api::user(&s);
+    session_start(&s, &b, "b");
+    let start = session_start(&s, &a, "a");
+    let mut pa = Api::pane(&s, &a.token);
+    let list = pa.ok("mention.list", json!({"unnamed":true}));
+    let peer = list["unnamed"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["pane"] == b.pane)
+        .unwrap();
+    let address = format!("@pane:{}", peer["pane_handle"].as_str().unwrap());
+    assert!(context(&start).contains(&address), "{start}");
+    let out = s
+        .cmd(&["msg", &address, "Check the parser"])
+        .env("VIBEKE", "1")
+        .env("VIBEKE_PANE_TOKEN", &a.token)
+        .env_remove("VIBEKE_ELEVATED_TOKEN")
+        .env_remove("VIBEKE_PLUGIN_TOKEN")
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let sent: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let mid = sent["message"]["id"].as_str().unwrap();
+    let out = take_envelope(&s, &mut user, &b, mid);
+    assert!(context(&out).contains("Check the parser"), "{out}");
+    assert_eq!(pa.ok("mention.list", json!({}))["mentions"], json!([]));
+}
+
+#[test]
+fn codex_resume_keeps_the_pane_identity_without_contacting_a_daemon() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = dir.path().join("codex");
+    std::fs::write(
+        &fake,
+        r#"#!/bin/sh
+case "$*" in
+    "--no-daemon --version") exit 0 ;;
+    "resume --no-daemon --last") test "$VIBEKE_PANE_TOKEN" = test-pane ;;
+    *) touch "$0.unexpected"; exit 1 ;;
+esac
+"#,
+    )
+    .unwrap();
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let status = Command::new(bin())
+        .arg("codex-pane")
+        .arg(&fake)
+        .args(["resume", "--last"])
+        .env_remove("CODEX_VIBEKE_SHIM")
+        .env("VIBEKE_PANE_TOKEN", "test-pane")
+        .status()
+        .unwrap();
+    assert!(status.success());
+    assert!(!fake.with_extension("unexpected").exists());
+}

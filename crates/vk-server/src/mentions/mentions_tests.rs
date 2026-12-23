@@ -310,6 +310,44 @@ async fn naming_rules_conflicts_and_pane_scope() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn unnamed_agents_exchange_messages_on_hooks() {
+    let e = Env::new();
+    e.put_pane("p12", "wa");
+    for id in ["a", "p12", "c"] {
+        e.put_run(id, "claude", Execution::Idle);
+    }
+    let a = pane_ctx("a");
+    for target in ["@pane:a", "@pane:b", "@pane:c", "@pane:missing"] {
+        assert!(
+            e.call(&a, "message.send", json!({"to":[target],"body":"hi"}))
+                .await
+                .is_err()
+        );
+    }
+    let sent = e
+        .ok(
+            &a,
+            "message.send",
+            json!({"to":["@pane:p12"],"body":"review this"}),
+        )
+        .await;
+    assert!(hook_context(&e, "p12", "next").contains("review this"));
+    e.ok(
+        &pane_ctx("p12"),
+        "message.reply",
+        json!({"message":sent["message"]["id"],"body":"looks good"}),
+    )
+    .await;
+    assert!(hook_context(&e, "a", "next").contains("looks good"));
+    assert!(e.server.core.lock().unwrap().model.mentions.is_empty());
+    let request = json!({"to":["pane:p12"],"body":"second request"});
+    e.ok(&a, "message.send", request.clone()).await;
+    e.ok(&user(), "mention.clear", json!({"pane":"p12"})).await;
+    assert!(!hook_context(&e, "p12", "next").contains("second request"));
+    assert!(e.call(&a, "message.send", request).await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn send_reply_complete_and_refusals() {
     let e = Env::new();
     let u = user();
