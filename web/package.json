@@ -29,9 +29,9 @@
     "build:pwa:tui": "bun run build:tui && VIBEKE_WASM_TUI=1 bun run build"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.2",
-    "sharp": "0.35.5",
-    "typescript": "^7.0.2"
+    "@types/bun": "^1.5.0",
+    "sharp": "0.35.6",
+    "typescript": "^7.1.2"
   },
   "trustedDependencies": [
     "electron"
